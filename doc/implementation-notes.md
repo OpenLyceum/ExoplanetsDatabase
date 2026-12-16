@@ -3,19 +3,22 @@
 ## Architecture
 
 ```
-main.ts
+src/main.ts
+  ├─ ExoplanetsDatabasePreferencesModel (passed explicitly to Explore and Plot Builder)
   ├─ ExoplanetDatabase (shared: filter, sort, selection)
-  ├─ CountsScreen       CountsModel (catalog, since-year)          → CountsScreenView
-  ├─ ExploreScreen      ExploreModel (database, visible columns)    → ExploreScreenView
-  ├─ PlotGalleryScreen  PlotGalleryModel (preset, Solar System)     → PlotGalleryScreenView
-  └─ PlotBuilderScreen  PlotBuilderModel (database, axes, colouring, showInTable) → PlotBuilderScreenView
+  ├─ src/counts/    CountsScreen       CountsModel (catalog, since-year)          → CountsScreenView
+  ├─ src/explore/   ExploreScreen      ExploreModel (database, visible columns)   → ExploreScreenView
+  ├─ src/gallery/   PlotGalleryScreen  PlotGalleryModel (preset, Solar System)    → PlotGalleryScreenView
+  └─ src/builder/   PlotBuilderScreen  PlotBuilderModel (database, axes, colouring, showInTable) → PlotBuilderScreenView
 
 src/common/model/  ExoplanetCatalog (CATALOG), Quantity, DiscoveryMethod, FacilityGroup, TableColumn,
                    RangeCriterion, PlanetFilter, FilterPreset, sortPlanets, ExoplanetDatabase,
-                   physics, SolarSystem, plotPoints
+                   physics, ironRadius, SolarSystem, plotPoints, data/{pscomppars,pureIron}.json
 src/common/view/   PlotFrameNode, PointCloudNode, ScatterChartNode, StackedBarChartNode, LegendNode,
                    pointColorings, guides, MarkerShape, dataStyles, format, FilterDialog,
                    FilterSummaryNode, MethodCheckboxGroup, MatchCountNode, DataCreditNode
+src/preferences/   ExoplanetsDatabasePreferencesModel, ExoplanetsDatabasePreferencesNode,
+                   exoplanetsDatabaseQueryParameters
 ```
 
 Nothing evolves in time; every model's `step` is empty.
@@ -26,13 +29,29 @@ Nothing evolves in time; every model's `step` is empty.
   `Access-Control-Allow-Origin` header (checked 2026-11-05; the preflight returns 502), so a page on
   GitHub Pages cannot read it, and a public CORS proxy would be unreliable in class. The user chose
   a frozen snapshot refreshed by hand. The template CSP stays `connect-src 'self' blob:`.
-- **Column-oriented JSON** with categories as indices: one array per column keeps the file small
-  and fast to decode into `Float64Array`s (NaN for empty cells). The fetch script writes one column
-  per line so diffs stay readable; the data folder is excluded from Biome.
+- **Column-oriented, type-checked JSON** with categories as indices: one array per column keeps the
+  file small and fast to decode into `Float64Array`s (NaN for empty cells). `ExoplanetCatalog.ts`
+  imports `src/common/model/data/pscomppars.json` directly against the `ArchiveSnapshot` type so
+  schema drift fails type-checking. The fetch script writes one column per line so diffs stay
+  readable; the data folder is excluded from Biome.
+- **Explicit preferences plumbing.** `main.ts` constructs one `ExoplanetsDatabasePreferencesModel`
+  (`showArchiveSyntaxProperty`, initialized from `?archiveSyntax`) and passes it explicitly into
+  `ExploreScreen` and `PlotBuilderScreen` (and on to `PlanetTableNode`, `FilterSummaryNode`, and
+  `showFilterDialog`, which caches dialogs in a `WeakMap` keyed by preferences model).
+- **Derived state over imperative sync.** `ExoplanetDatabase` exposes `matchingPlanetsProperty`
+  read-only and derives `sortedPlanetsProperty` from matching planets and sort state. `ExploreModel`
+  derives `visibleColumnsProperty`, `maxFirstRowProperty`, and `visiblePlanetIndicesProperty`.
+  `FilterDialog` derives its archive-syntax RichText via `DerivedProperty` over the criterion bounds,
+  `requireValueProperty`, and localized pattern strings. Plot and filter labels (`ColorBy`,
+  `FilterPreset`, `GalleryPreset`, `SolarSystem`) use typed string keys.
 - **Virtualised table.** `PlanetTableNode` builds `rowCount` rows once and rewrites their text on
   scroll, sort and filter. Column nodes are cached per `TableColumn` and repositioned when the
   visible columns change, so nothing is created or disposed while browsing. The scroll bar is a
   `VSlider` on a 0–1 fraction (its range never changes as the match count does).
+- **Disposing rebuilt subtrees.** Nodes that rebuild nested `Text`/`RichText` trees on selection,
+  filter, replot, or locale changes (`PlanetCardNode`, `LegendNode`, `FilterSummaryNode`,
+  `ScatterChartNode`, `StackedBarChartNode`, and `guides`) tear down replaced subtrees with
+  `disposeSubtree()` so detached labels unlink from localized string and color Properties.
 - **Canvas point cloud.** About 6,500 markers are painted per frame in one path per group;
   picking scans the view positions cached during the last paint.
 - **Shared filters.** Explore and Plot Builder share one `ExoplanetDatabase` so a filtered table
@@ -44,14 +63,21 @@ Nothing evolves in time; every model's `step` is empty.
   (12 of 292 microlensing planets), so mass vs period would hide them.
 - **Labels avoid each other.** Solar System labels try right, left, below and above their marker;
   guide labels sit on a translucent backdrop above the points; Kepler-line labels follow their lines.
+- **Counts screen accessibility.** `CountsKeyboardHelpContent` pairs `BasicActionsKeyboardHelpSection`
+  with `SpinnerControlsKeyboardHelpSection` (matching the starting-year `NumberSpinner`), and
+  `CountsScreenSummaryContent` derives live discovery counts from `methodCountsProperty` and
+  `sinceYearProperty`.
 
 ## Testing
 
 - `tests/catalog.test.ts` recomputes the activity's answers from the raw JSON (method counts, Sun-like
   stars, recent transits, Earth-like orbits, `not null`, measured masses, extremes and Kepler's law),
   so the tests keep passing after a refresh.
-- `tests/physics.test.ts`, `tests/plotPoints.test.ts` cover the formulas and chart points.
-- `tests/memory-leak.test.ts` checks the disposable view nodes against a long-lived shared database.
+- `tests/physics.test.ts`, `tests/ironRadius.test.ts`, `tests/plotPoints.test.ts`, and
+  `tests/counts-summary.test.ts` cover formulas, iron-radius interpolation, chart points, and live
+  Counts screen-summary descriptions.
+- `tests/memory-leak.test.ts` checks disposable view nodes and rebuilt planet-card, legend, and
+  filter-summary subtrees against a long-lived shared database.
 - `npm run test:fuzz` runs the Playwright pointer and keyboard fuzz.
 
 ## Refreshing the data

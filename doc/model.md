@@ -74,7 +74,7 @@ null), Earth-like orbits (a 0.72–1.5 au and M★ 0.9–1.1).
   2016) for Earth-like rock (CMF = 0.325); the fit is calibrated for CMF 0–0.4 and 1–8 M⊕.
   The displayed rock guide extends approximately to 30 M⊕. Pure iron instead uses log-log
   interpolation of [Zeng's numerical table](https://lweb.cfa.harvard.edu/~lzeng/tables/massradiusFe.txt)
-  (`data/pureIron.json`), within its published mass range. Water is a uniform 1 g/cm³ guide,
+  (`src/common/model/data/pureIron.json`), within its published mass range. Water is a uniform 1 g/cm³ guide,
   not a compressed water-planet model.
 - **Kepler lines:** P = 365.25 √(a³/M★) days for M★ = 0.1, 1, 10 M☉.
 
