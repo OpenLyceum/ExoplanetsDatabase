@@ -62,7 +62,7 @@ const formatBound = (quantity: Quantity, value: number): string =>
   quantity.isInteger ? formatInteger(value) : formatValue(value, quantity.significantFigures);
 
 /** A light field showing a bound ("any" when unset); pressing it opens the keypad. */
-class BoundField extends RectangularPushButton {
+export class BoundField extends RectangularPushButton {
   private readonly multilink: { dispose: () => void };
 
   public constructor(

@@ -7,11 +7,14 @@
  * for the whole sim and are not disposable.)
  */
 
+import { Property } from "scenerystack/axon";
 import { describe, it } from "vitest";
 import { DiscoveryMethod } from "../src/common/model/DiscoveryMethod.js";
 import { ExoplanetDatabase } from "../src/common/model/ExoplanetDatabase.js";
 import { EMPTY_POINTS } from "../src/common/model/plotPoints.js";
+import { Quantity } from "../src/common/model/Quantity.js";
 import { DataCreditNode } from "../src/common/view/DataCreditNode.js";
+import { BoundField } from "../src/common/view/FilterDialog.js";
 import { FilterSummaryNode } from "../src/common/view/FilterSummaryNode.js";
 import { LegendNode } from "../src/common/view/LegendNode.js";
 import { MatchCountNode } from "../src/common/view/MatchCountNode.js";
@@ -25,6 +28,8 @@ import { describeDisposalLeaks, expectNoListenerGrowth } from "./helpers/memoryL
 
 const preferences = new ExoplanetsDatabasePreferencesModel();
 const database = new ExoplanetDatabase();
+/** A filter bound that outlives every BoundField, as the criterion does in the sim. */
+const boundProperty = new Property<number | null>(null);
 database.selectedPlanetProperty.value = 0;
 
 describeDisposalLeaks([
@@ -33,6 +38,16 @@ describeDisposalLeaks([
   { name: "MethodCheckboxGroup", create: () => new MethodCheckboxGroup(database.filter, 150) },
   { name: "FilterSummaryNode", create: () => new FilterSummaryNode(database.filter, preferences, 500) },
   { name: "PlanetCardNode", create: () => new PlanetCardNode(database, 500) },
+  {
+    name: "BoundField",
+    create: () =>
+      new BoundField(
+        boundProperty,
+        Quantity.PERIOD,
+        StringManager.getInstance().getExploreStrings().anyValueStringProperty,
+      ),
+    keepAlive: () => [boundProperty],
+  },
 ]);
 
 describe("Rebuilt rows release their localized text", () => {

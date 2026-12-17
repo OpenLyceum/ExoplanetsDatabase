@@ -81,7 +81,7 @@ Standard fleet pattern:
 
 ## Compliance carve-outs
 
-- `memory-leak:BoundField`: file-private keypad field inside `FilterDialog`; not exported for `describeDisposalLeaks`.
+None. This sim follows the template, the compliance audit and the skill probes without approved deviations.
 
 ## Commands
 
