@@ -61,7 +61,10 @@ const boundRange = (quantity: Quantity): Range => {
 const formatBound = (quantity: Quantity, value: number): string =>
   quantity.isInteger ? formatInteger(value) : formatValue(value, quantity.significantFigures);
 
-/** A light field showing a bound ("any" when unset); pressing it opens the keypad. */
+/**
+ * A light field showing a bound ("any" when unset); pressing it opens the keypad.
+ * @internal Exported for disposal leak tests (`tests/memory-leak.test.ts`); not part of the application API.
+ */
 export class BoundField extends RectangularPushButton {
   private readonly multilink: { dispose: () => void };
 
