@@ -1,4 +1,5 @@
 import { MATCH_COUNT_NODE_SETTINGS } from "../../ExoplanetsDatabaseConstants.js";
+
 /**
  * MatchCountNode.ts
  *
@@ -7,6 +8,7 @@ import { MATCH_COUNT_NODE_SETTINGS } from "../../ExoplanetsDatabaseConstants.js"
  */
 
 import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
+import { StringUtils } from "scenerystack/phetcommon";
 import { Text, type TextOptions } from "scenerystack/scenery";
 import type { ExoplanetDatabase } from "../../common/model/ExoplanetDatabase.js";
 import ExoplanetsDatabaseColors from "../../ExoplanetsDatabaseColors.js";
@@ -27,10 +29,11 @@ export class MatchCountNode extends Text {
       ],
       (matches, pattern, allPattern) =>
         matches.length === database.catalog.size
-          ? allPattern.replace("{{count}}", formatCount(matches.length))
-          : pattern
-              .replace("{{count}}", formatCount(matches.length))
-              .replace("{{total}}", formatCount(database.catalog.size)),
+          ? StringUtils.fillIn(allPattern, { count: formatCount(matches.length) })
+          : StringUtils.fillIn(pattern, {
+              count: formatCount(matches.length),
+              total: formatCount(database.catalog.size),
+            }),
     );
     super(countStringProperty, {
       font: FONTS.MATCH_COUNT,

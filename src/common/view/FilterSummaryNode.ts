@@ -1,4 +1,5 @@
 import { FILTER_SUMMARY_NODE_SETTINGS } from "../../ExoplanetsDatabaseConstants.js";
+
 /**
  * FilterSummaryNode.ts
  *
@@ -9,6 +10,7 @@ import { FILTER_SUMMARY_NODE_SETTINGS } from "../../ExoplanetsDatabaseConstants.
 
 import { Multilink, type TReadOnlyProperty } from "scenerystack/axon";
 import { localeProperty } from "scenerystack/joist";
+import { StringUtils } from "scenerystack/phetcommon";
 import { GridBox, type Node, RichText, Text, VBox } from "scenerystack/scenery";
 import { DiscoveryMethod } from "../../common/model/DiscoveryMethod.js";
 import type { PlanetFilter } from "../../common/model/PlanetFilter.js";
@@ -24,9 +26,6 @@ import { formatInteger, formatValue } from "./format.js";
 
 /** Most filter lines shown; the rest are summarised as "…". */
 const MAX_LINES: number = FILTER_SUMMARY_NODE_SETTINGS.MAX_LINES;
-
-const fill = (pattern: string, values: Record<string, string>): string =>
-  pattern.replace(/\{\{(\w+)\}\}/g, (match, key: string) => values[key] ?? match);
 
 type SummaryLine = { readonly readable: string; readonly column: string; readonly text: string };
 
@@ -52,7 +51,11 @@ function describeCriterion(criterion: RangeCriterion): SummaryLine {
   } else if (max !== null) {
     pattern = summary.atMostPatternStringProperty;
   }
-  return { readable: fill(pattern.value, values).trim(), column: q.archiveTitle, text: criterion.archiveSyntax ?? "" };
+  return {
+    readable: StringUtils.fillIn(pattern.value, values).trim(),
+    column: q.archiveTitle,
+    text: criterion.archiveSyntax ?? "",
+  };
 }
 
 /** Plain-words description and archive text for every filter in force. */
@@ -63,7 +66,7 @@ function describeFilters(filter: PlanetFilter): SummaryLine[] {
   if (shown.length < DiscoveryMethod.enumeration.values.length) {
     const methodLine = filter.archiveFilters.find((line) => line.column === "Discovery Method");
     lines.push({
-      readable: fill(summary.methodsPatternStringProperty.value, {
+      readable: StringUtils.fillIn(summary.methodsPatternStringProperty.value, {
         methods: shown.length === 0 ? "—" : shown.map((m) => methodName(m).value).join(", "),
       }),
       column: "Discovery Method",

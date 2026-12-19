@@ -6,6 +6,7 @@
  */
 
 import { DerivedProperty } from "scenerystack/axon";
+import { StringUtils } from "scenerystack/phetcommon";
 import { ScreenSummaryContent } from "scenerystack/sim";
 import { formatCount } from "../../common/view/format.js";
 import { StringManager } from "../../i18n/StringManager.js";
@@ -24,12 +25,13 @@ export class ExploreScreenSummaryContent extends ScreenSummaryContent {
         a11y.noSelectionStringProperty,
       ],
       (matches, selected, pattern, selectedPattern, none) =>
-        pattern
-          .replace("{{count}}", formatCount(matches.length))
-          .replace(
-            "{{selection}}",
-            selected === null ? none : selectedPattern.replace("{{name}}", database.catalog.names[selected] ?? ""),
-          ),
+        StringUtils.fillIn(pattern, {
+          count: formatCount(matches.length),
+          selection:
+            selected === null
+              ? none
+              : StringUtils.fillIn(selectedPattern, { name: database.catalog.names[selected] ?? "" }),
+        }),
     );
     super({
       playAreaContent: a11y.screenSummary.playAreaStringProperty,
