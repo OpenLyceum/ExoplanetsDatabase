@@ -1,4 +1,5 @@
 import { roundSymmetric } from "scenerystack/dot";
+import { StringUtils } from "scenerystack/phetcommon";
 import { PLOT_GALLERY_SCREEN_VIEW_SETTINGS } from "../../ExoplanetsDatabaseConstants.js";
 /**
  * PlotGalleryScreenView.ts
@@ -234,10 +235,9 @@ export class PlotGalleryScreenView extends ScreenView {
         ),
       );
       legend.setEntries(coloring.legend, points);
-      plottedText.string = strings.planetsPlottedPatternStringProperty.value.replace(
-        "{{count}}",
-        formatCount(points.indices.length),
-      );
+      plottedText.string = StringUtils.fillIn(strings.planetsPlottedPatternStringProperty.value, {
+        count: formatCount(points.indices.length),
+      });
     };
 
     const showBars = (preset: GalleryPreset): void => {
@@ -262,10 +262,11 @@ export class PlotGalleryScreenView extends ScreenView {
           return {
             from,
             to,
-            label: strings.binRangePatternStringProperty.value
-              .replace("{{from}}", formatValue(from, PLOT_GALLERY_SCREEN_VIEW_SETTINGS.SHOW_BARS_DIGITS))
-              .replace("{{to}}", formatValue(to, PLOT_GALLERY_SCREEN_VIEW_SETTINGS.SHOW_BARS_DIGITS))
-              .replace("{{unit}}", unit),
+            label: StringUtils.fillIn(strings.binRangePatternStringProperty.value, {
+              from: formatValue(from, PLOT_GALLERY_SCREEN_VIEW_SETTINGS.SHOW_BARS_DIGITS),
+              to: formatValue(to, PLOT_GALLERY_SCREEN_VIEW_SETTINGS.SHOW_BARS_DIGITS),
+              unit,
+            }),
           };
         });
         binOf = (i) => Math.floor((Math.log10(catalog.value(i, preset.x.quantity)) - lo) / DISTANCE_BIN_DEX);
@@ -301,7 +302,9 @@ export class PlotGalleryScreenView extends ScreenView {
         ys: new Float64Array(0),
         groups,
       });
-      plottedText.string = strings.planetsPlottedPatternStringProperty.value.replace("{{count}}", formatCount(plotted));
+      plottedText.string = StringUtils.fillIn(strings.planetsPlottedPatternStringProperty.value, {
+        count: formatCount(plotted),
+      });
     };
 
     const updateSolarSystem = (): void => {

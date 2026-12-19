@@ -1,4 +1,5 @@
 import { POINT_COLORINGS_SETTINGS } from "../../ExoplanetsDatabaseConstants.js";
+
 /**
  * pointColorings.ts
  *
@@ -7,6 +8,7 @@ import { POINT_COLORINGS_SETTINGS } from "../../ExoplanetsDatabaseConstants.js";
  */
 
 import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
+import { StringUtils } from "scenerystack/phetcommon";
 import { Color, type ProfileColorProperty } from "scenerystack/scenery";
 import { DiscoveryMethod } from "../../common/model/DiscoveryMethod.js";
 import type { ExoplanetCatalog } from "../../common/model/ExoplanetCatalog.js";
@@ -116,7 +118,7 @@ export const YEAR_COLORING: PointColoring = {
     return {
       label: new DerivedProperty(
         [StringManager.getInstance().getCommonStrings().decadePatternStringProperty],
-        (pattern) => pattern.replace("{{decade}}", String(decade)),
+        (pattern) => StringUtils.fillIn(pattern, { decade: String(decade) }),
       ),
       color: new DerivedProperty(
         [ExoplanetsDatabaseColors.oldestYearColorProperty, ExoplanetsDatabaseColors.newestYearColorProperty],

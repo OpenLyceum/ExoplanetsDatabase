@@ -1,5 +1,6 @@
 import { PLOT_BUILDER_SCREEN_VIEW_SETTINGS } from "../../ExoplanetsDatabaseConstants.js";
 import type { ExoplanetsDatabasePreferencesModel } from "../../preferences/ExoplanetsDatabasePreferencesModel.js";
+
 /**
  * PlotBuilderScreenView.ts
  *
@@ -11,6 +12,7 @@ import type { ExoplanetsDatabasePreferencesModel } from "../../preferences/Exopl
 import { DerivedProperty, Multilink, PatternStringProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { Range } from "scenerystack/dot";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
+import { StringUtils } from "scenerystack/phetcommon";
 import { HBox, Node, RichText, Text, VBox } from "scenerystack/scenery";
 import { ResetAllButton } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
@@ -241,7 +243,7 @@ export class PlotBuilderScreenView extends ScreenView {
     Multilink.multilink(
       [database.selectedPlanetProperty, strings.selectedPatternStringProperty, strings.noSelectionStringProperty],
       (index, pattern, none) => {
-        selectedText.string = index === null ? none : pattern.replace("{{name}}", catalog.names[index] ?? "");
+        selectedText.string = index === null ? none : StringUtils.fillIn(pattern, { name: catalog.names[index] ?? "" });
       },
     );
     const showInTableButton = new RectangularPushButton({

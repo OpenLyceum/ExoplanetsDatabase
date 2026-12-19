@@ -17,6 +17,7 @@ import {
   type TReadOnlyProperty,
 } from "scenerystack/axon";
 import { Range, roundSymmetric } from "scenerystack/dot";
+import { StringUtils } from "scenerystack/phetcommon";
 import { HBox, RichText, Text, VBox } from "scenerystack/scenery";
 import { Keypad } from "scenerystack/scenery-phet";
 import { Dialog, KeypadDialog } from "scenerystack/sim";
@@ -186,9 +187,10 @@ class FilterDialog extends Dialog {
       ],
       (_min, _max, _require, pattern, none) => {
         const syntax = criterion.archiveSyntax;
-        return (syntax === null ? none : pattern)
-          .replace("{{text}}", `<b>${syntax ?? ""}</b>`)
-          .replace("{{column}}", `“${quantity.archiveTitle}”`);
+        return StringUtils.fillIn(syntax === null ? none : pattern, {
+          text: `<b>${syntax ?? ""}</b>`,
+          column: `“${quantity.archiveTitle}”`,
+        });
       },
     );
     const archiveText = new RichText(archiveTextProperty, {

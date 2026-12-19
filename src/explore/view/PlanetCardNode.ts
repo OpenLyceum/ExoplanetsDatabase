@@ -1,4 +1,5 @@
 import { PLANET_CARD_NODE_SETTINGS } from "../../ExoplanetsDatabaseConstants.js";
+
 /**
  * PlanetCardNode.ts
  *
@@ -10,6 +11,7 @@ import { PLANET_CARD_NODE_SETTINGS } from "../../ExoplanetsDatabaseConstants.js"
 
 import { Bounds2 } from "scenerystack/dot";
 import { localeProperty } from "scenerystack/joist";
+import { StringUtils } from "scenerystack/phetcommon";
 import { AlignBox, GridBox, type Node, RichText, Text, VBox } from "scenerystack/scenery";
 import { ExoplanetsDatabasePanel } from "../../common/ExoplanetsDatabasePanel.js";
 import type { DiscoveryMethod } from "../../common/model/DiscoveryMethod.js";
@@ -40,9 +42,6 @@ const PLANET_ROWS = [Quantity.MASS, Quantity.RADIUS, Quantity.TEMPERATURE, Quant
 const ORBIT_ROWS = [Quantity.PERIOD, Quantity.SEMI_MAJOR_AXIS, Quantity.ECCENTRICITY];
 const STAR_ROWS = [Quantity.STAR_MASS, Quantity.STAR_RADIUS, Quantity.STAR_TEMPERATURE, Quantity.PLANET_COUNT];
 
-const fill = (pattern: string, values: Record<string, string>): string =>
-  pattern.replace(/\{\{(\w+)\}\}/g, (match, key: string) => values[key] ?? match);
-
 /** The values a student would work out by hand, where the archive lists what they need. */
 function derivedLines(catalog: ExoplanetCatalog, index: number): string[] {
   const card = StringManager.getInstance().getExploreStrings().card;
@@ -57,7 +56,7 @@ function derivedLines(catalog: ExoplanetCatalog, index: number): string[] {
   ) {
     const check = keplerCheck(period, a, starMass);
     lines.push(
-      fill(card.keplerPatternStringProperty.value, {
+      StringUtils.fillIn(card.keplerPatternStringProperty.value, {
         pSquared: formatValue(check.periodSquared, PLANET_CARD_NODE_SETTINGS.PERIOD_SQUARED_FORMAT_VALUE_DIGITS),
         aCubed: formatValue(check.aCubedOverMass, PLANET_CARD_NODE_SETTINGS.A_CUBED_OVER_MASS_FORMAT_VALUE_DIGITS),
         percent: formatPercent(Math.abs(check.fractionalDifference)),
@@ -73,7 +72,7 @@ function derivedLines(catalog: ExoplanetCatalog, index: number): string[] {
   ) {
     const { closest, farthest } = orbitExtremes(a, e);
     lines.push(
-      fill(card.extremesPatternStringProperty.value, {
+      StringUtils.fillIn(card.extremesPatternStringProperty.value, {
         closest: formatValue(closest, PLANET_CARD_NODE_SETTINGS.DERIVED_LINES_DIGITS),
         farthest: formatValue(farthest, PLANET_CARD_NODE_SETTINGS.DERIVED_LINES_DIGITS),
       }),
@@ -88,7 +87,7 @@ function derivedLines(catalog: ExoplanetCatalog, index: number): string[] {
     !catalog.isLimit(index, Quantity.STAR_TEMPERATURE)
   ) {
     lines.push(
-      fill(card.luminosityPatternStringProperty.value, {
+      StringUtils.fillIn(card.luminosityPatternStringProperty.value, {
         luminosity: formatValue(
           luminosityFromRadiusAndTemperature(starRadius, starTemperature),
           PLANET_CARD_NODE_SETTINGS.DERIVED_LINES_DIGITS,
@@ -109,7 +108,7 @@ function derivedLines(catalog: ExoplanetCatalog, index: number): string[] {
     const estimated = catalog.isCalculated(index, Quantity.MASS) || catalog.isCalculated(index, Quantity.RADIUS);
     const prefix = density.limit === 1 ? "≤" : density.limit === -1 ? "≥" : estimated ? "≈" : "";
     lines.push(
-      fill(card.densityPatternStringProperty.value, {
+      StringUtils.fillIn(card.densityPatternStringProperty.value, {
         density: `${prefix}${formatValue(density.value, PLANET_CARD_NODE_SETTINGS.DENSITY_DIGITS)}`,
       }),
     );
@@ -238,12 +237,12 @@ export class PlanetCardNode extends ExoplanetsDatabasePanel {
         }),
         paragraph(
           [
-            fill(card.orbitsPatternStringProperty.value, { host: catalog.hosts[index] ?? "" }),
-            fill(card.discoveredPatternStringProperty.value, {
+            StringUtils.fillIn(card.orbitsPatternStringProperty.value, { host: catalog.hosts[index] ?? "" }),
+            StringUtils.fillIn(card.discoveredPatternStringProperty.value, {
               method: methodName(method).value.toLowerCase(),
               year: formatInteger(value(Quantity.DISCOVERY_YEAR)),
             }),
-            fill(card.facilityPatternStringProperty.value, { facility }),
+            StringUtils.fillIn(card.facilityPatternStringProperty.value, { facility }),
           ].join("<br>"),
         ),
         heading(card.planetHeadingStringProperty.value),
@@ -257,7 +256,7 @@ export class PlanetCardNode extends ExoplanetsDatabasePanel {
       if (Number.isFinite(distance)) {
         children.push(
           paragraph(
-            `${quantityName(Quantity.DISTANCE).value}: ${fill(card.distancePatternStringProperty.value, {
+            `${quantityName(Quantity.DISTANCE).value}: ${StringUtils.fillIn(card.distancePatternStringProperty.value, {
               parsecs: formatValue(distance, PLANET_CARD_NODE_SETTINGS.REBUILD_DIGITS),
               lightYears: formatValue(distance * LIGHT_YEARS_PER_PARSEC, PLANET_CARD_NODE_SETTINGS.LIGHT_YEARS_DIGITS),
             })}`,
