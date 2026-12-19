@@ -6,6 +6,7 @@
  */
 
 import { DerivedProperty } from "scenerystack/axon";
+import { StringUtils } from "scenerystack/phetcommon";
 import { ScreenSummaryContent } from "scenerystack/sim";
 import { StringManager } from "../../i18n/StringManager.js";
 import { GalleryPreset } from "../model/GalleryPreset.js";
@@ -22,7 +23,7 @@ export class PlotGalleryScreenSummaryContent extends ScreenSummaryContent {
       () => {
         const preset = model.presetProperty.value;
         const title = presets[preset.key].titleStringProperty.value;
-        return a11y.currentDetailsPatternStringProperty.value.replace("{{plot}}", title);
+        return StringUtils.fillIn(a11y.currentDetailsPatternStringProperty.value, { plot: title });
       },
     );
     super({

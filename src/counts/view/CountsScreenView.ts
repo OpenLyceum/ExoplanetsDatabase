@@ -1,4 +1,5 @@
 import { COUNTS_SCREEN_VIEW_SETTINGS } from "../../ExoplanetsDatabaseConstants.js";
+
 /**
  * CountsScreenView.ts
  *
@@ -13,6 +14,7 @@ import { DerivedProperty, Multilink, PatternStringProperty, type TReadOnlyProper
 import { Bounds2, Range, toFixed } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
+import { StringUtils } from "scenerystack/phetcommon";
 import { AlignBox, HBox, Line, Node, Path, Rectangle, RichText, Text, VBox } from "scenerystack/scenery";
 import { ResetAllButton } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
@@ -162,13 +164,15 @@ export class CountsScreenView extends ScreenView {
         rows.forEach(({ bar, value }, k) => {
           const n = presentation.counts[k] ?? 0;
           bar.rectWidth = Math.max(n > 0 ? 1 : 0, (BAR_MAX_WIDTH * n) / presentation.max);
-          value.string = rowPattern
-            .replace("{{count}}", formatCount(n))
-            .replace("{{percent}}", formatPercent(presentation.total > 0 ? n / presentation.total : Number.NaN));
+          value.string = StringUtils.fillIn(rowPattern, {
+            count: formatCount(n),
+            percent: formatPercent(presentation.total > 0 ? n / presentation.total : Number.NaN),
+          });
         });
-        totalText.string = totalPattern
-          .replace("{{count}}", formatCount(presentation.total))
-          .replace("{{year}}", String(sinceYear));
+        totalText.string = StringUtils.fillIn(totalPattern, {
+          count: formatCount(presentation.total),
+          year: String(sinceYear),
+        });
       },
     );
     const methodsPanel = new ExoplanetsDatabasePanel(

@@ -6,6 +6,7 @@
  */
 
 import { DerivedProperty } from "scenerystack/axon";
+import { StringUtils } from "scenerystack/phetcommon";
 import { ScreenSummaryContent } from "scenerystack/sim";
 import { quantityName } from "../../common/view/dataStyles.js";
 import { formatCount } from "../../common/view/format.js";
@@ -29,14 +30,15 @@ export class PlotBuilderScreenSummaryContent extends ScreenSummaryContent {
         explore.noSelectionStringProperty,
       ],
       (x, y, matches, selected, pattern, selectedPattern, none) =>
-        pattern
-          .replace("{{x}}", quantityName(x).value)
-          .replace("{{y}}", quantityName(y).value)
-          .replace("{{count}}", formatCount(matches.length))
-          .replace(
-            "{{selection}}",
-            selected === null ? none : selectedPattern.replace("{{name}}", database.catalog.names[selected] ?? ""),
-          ),
+        StringUtils.fillIn(pattern, {
+          x: quantityName(x).value,
+          y: quantityName(y).value,
+          count: formatCount(matches.length),
+          selection:
+            selected === null
+              ? none
+              : StringUtils.fillIn(selectedPattern, { name: database.catalog.names[selected] ?? "" }),
+        }),
     );
     super({
       playAreaContent: a11y.screenSummary.playAreaStringProperty,
