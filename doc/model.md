@@ -1,4 +1,26 @@
-# Model — Exoplanets Database
+# Exoplanets Database — Model
+
+What the sim shows and where every number comes from. Code structure and design rationale:
+[implementation-notes.md](implementation-notes.md).
+
+## Overview
+
+A simplified, student-friendly view of the NASA Exoplanet Archive's confirmed planets, written
+for the activity *Exploring Exoplanets with the NASA Exoplanet Archive*. Nothing evolves in time:
+students count, filter, sort and plot a frozen copy of the archive, and every filter is also
+written in the archive's own filter-box syntax so they can repeat it on the real archive.
+
+- **Counts:** headline counts (confirmed planets, TESS and Kepler candidates not yet confirmed,
+  planets found by TESS and by Kepler); planets per discovery method since a chosen year; growth
+  of the confirmed count, with the 4,000-planet mark of June 2019.
+- **Explore:** the planet table (sortable, per-column range filters, quick filters, method
+  checkboxes, a measured-mass toggle, a column chooser) and a planet card that compares the
+  selected planet with Earth and its star with the Sun.
+- **Plot Gallery:** eight ready-made plots with a caption each: mass vs orbit size (default), mass
+  vs period, discoveries per year, radius vs period, mass vs radius with composition curves,
+  Kepler's third law, a distance histogram, and planet size vs discovery date.
+- **Plot Builder:** any quantity against any other, linear or log axes, coloured by method,
+  facility, discovery year or star mass, with the same filters and selection as Explore.
 
 ## Data
 
@@ -15,10 +37,18 @@ through the archive's TAP service, together with two candidate counts:
 
 These match the archive's Exoplanet Counts page (within the week's new discoveries).
 
+**Snapshot.** The committed file `src/common/model/data/pscomppars.json` was retrieved on
+2026-11-06: 6,464 confirmed planets, 4,813 TESS candidates and 1,977 Kepler candidates. The date
+is stored in the file (`retrieved`) and shown in the sim's data credit. It changes only when a
+maintainer runs `npm run fetch-data`, which re-queries the archive, rewrites the file and prints the
+handout's numbers for comparison with the archive's own pages (see
+[implementation-notes.md](implementation-notes.md#refreshing-the-data)). All counts quoted below
+are for this snapshot.
+
 Columns kept (archive units): `pl_orbper` (days), `pl_orbsmax` (au), `pl_orbeccen`, `pl_rade` (R⊕),
 `pl_bmasse` (M⊕, mass or M sin i), `pl_bmassprov`, `pl_eqt` (K), `pl_insol` (Earth flux), `st_teff`
 (K), `st_rad` (R☉), `st_mass` (M☉), `sy_dist` (pc), `sy_pnum`, `disc_year`, `disc_pubdate`
-(stored as a decimal year at mid-month), `discoverymethod`, `disc_facility`, `pl_name`, `hostname`.
+(stored as a decimal year at mid-month, used to spread points along the date axis), `discoverymethod`, `disc_facility`, `pl_name`, `hostname`.
 Numbers keep 4–6 significant figures. The corresponding `*lim` columns are retained for
 planet/orbit and stellar parameters: +1 means upper bound, −1 lower bound, 0 central value.
 
@@ -29,7 +59,8 @@ November 2026 snapshot about 3,000 masses, 1,500 radii, 1,100 temperatures and 1
 are calculated; periods, semi-major axes and stellar values never are. Masses with provenance
 `Msini` are minimum masses from radial velocity alone. Bounds on M sin i are labelled
 explicitly; an upper bound on M sin i does not bound the true mass from above.
-The measured-mass toggle excludes estimated values and upper/lower limits. Plots exclude
+Among 6,433 listed masses, 3,163 are measured, 3,032 estimated and 238 are bounds (225 upper,
+13 lower). The measured-mass toggle excludes estimated values and upper/lower limits. Plots exclude
 limits on either axis rather than drawing a bound as a point. Cards propagate valid density
 bounds and omit derived calculations when the inputs do not define a unique value or bound.
 
@@ -64,30 +95,44 @@ null), Earth-like orbits (a 0.72–1.5 au and M★ 0.9–1.1).
 ## Formulas (planet card and plots)
 
 - **Kepler's third law** in Solar System units: P² = a³/M★ (P in years = days / 365.25, a in au, M★
-  in M☉; the planet's own mass is neglected). The card shows both sides and their difference.
-  About 82 % of planets with all three values agree to 10 %. Large differences usually mean an
+  in M☉; the planet's own mass is neglected). The archive never calculates P or a, so this check
+  compares independently reported values. The card shows both sides and their difference.
+  In the snapshot, 4,621 of the 5,618 planets with all three values (82 %) agree to 10 %. Large differences usually mean an
   unusual system: Kepler-47 c orbits a binary star whose combined mass is not the listed M★.
 - **Closest and farthest distance:** a(1 − e), a(1 + e).
 - **Luminosity:** L/L☉ = (R/R☉)² (T/5772 K)⁴.
-- **Density:** ρ = 5.51 g/cm³ × M/R³ (Earth units).
+- **Density:** ρ = 5.514 g/cm³ × M/R³ (M in M⊕, R in R⊕). With a minimum mass or a bound on
+  either input the card shows a one-sided bound (≥ or ≤), or nothing when no bound follows.
 - **Composition curves:** rocky radius R = (1.07 − 0.21 CMF) M^(1/3.7) (Zeng, Sasselov & Jacobsen
   2016) for Earth-like rock (CMF = 0.325); the fit is calibrated for CMF 0–0.4 and 1–8 M⊕.
-  The displayed rock guide extends approximately to 30 M⊕. Pure iron instead uses log-log
+  The rock and iron guides are drawn up to 30 M⊕. Pure iron instead uses log-log
   interpolation of [Zeng's numerical table](https://lweb.cfa.harvard.edu/~lzeng/tables/massradiusFe.txt)
-  (`src/common/model/data/pureIron.json`), within its published mass range. Water is a uniform 1 g/cm³ guide,
+  (`src/common/model/data/pureIron.json`, 49 points from 0.0021 to 127 M⊕, retrieved 2026-11-06),
+  never extrapolated. Water is a uniform 1 g/cm³ guide,
   not a compressed water-planet model.
 - **Kepler lines:** P = 365.25 √(a³/M★) days for M★ = 0.1, 1, 10 M☉.
 
-## Simplifications
+## Simplifications and assumptions
 
+- A frozen snapshot: planets confirmed after 2026-11-06 are missing, and values the archive has
+  since revised are not updated.
 - Composite parameters mix references, so a planet's values may not be mutually consistent.
-- Uncertainties are not shown.
+- Uncertainties are not shown; reported upper and lower limits are kept as bounds, not plotted as
+  points.
+- Gallery mass and radius plots show measured values only, so they under-represent planets whose
+  mass or radius the archive estimated.
+- Kepler's third law uses the listed stellar mass; for circumbinary planets (Kepler-47 c, off by
+  26 %) that is not the mass the planet orbits.
 - The Solar System reference values are the NASA Planetary Fact Sheet's; planet temperatures are
   its black-body temperatures.
 
-## Limit flags on the frozen snapshot
+## References
 
-`fetch-archive.ts` requests and writes limit flags on refreshes. The committed snapshot was
-enriched once on 2026-11-06 (the one-shot updater has since been removed): all 6,464 planets and
-all ten retained parameters matched; it added 225 upper and 13 lower mass limits. There are
-3,163 measured masses, 3,032 estimated masses, and 238 mass bounds among 6,433 listed masses.
+- NASA Exoplanet Archive, [Planetary Systems Composite Parameters](https://exoplanetarchive.ipac.caltech.edu/docs/pscp_about.html)
+  table and [calculated values](https://exoplanetarchive.ipac.caltech.edu/docs/pscp_calc.html);
+  TAP service at `https://exoplanetarchive.ipac.caltech.edu/TAP` (tables `pscomppars`, `toi`,
+  `cumulative`).
+- L. Zeng, D. D. Sasselov & S. B. Jacobsen (2016), *Mass–radius relation for rocky planets based on
+  PREM*, ApJ 819, 127; Zeng's [pure-iron mass–radius table](https://lweb.cfa.harvard.edu/~lzeng/tables/massradiusFe.txt).
+- NASA Planetary Fact Sheet (Solar System comparison values).
+- IAU 2015 Resolution B3 (nominal solar effective temperature, 5772 K).

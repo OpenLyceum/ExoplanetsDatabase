@@ -1,4 +1,7 @@
-# Implementation Notes — Exoplanets Database
+# Exoplanets Database — Implementation Notes
+
+Structure, invariants and the reasons behind them. The data, formulas and their limits are in
+[model.md](model.md).
 
 ## Architecture
 
@@ -23,7 +26,7 @@ src/preferences/   ExoplanetsDatabasePreferencesModel, ExoplanetsDatabasePrefere
 
 Nothing evolves in time; every model's `step` is empty.
 
-## Decisions
+## Key design decisions
 
 - **Bundled snapshot, not live queries.** The archive's TAP endpoint returns no
   `Access-Control-Allow-Origin` header (checked 2026-11-05; the preflight returns 502), so a page on
@@ -68,6 +71,26 @@ Nothing evolves in time; every model's `step` is empty.
   `CountsScreenSummaryContent` derives live discovery counts from `methodCountsProperty` and
   `sinceYearProperty`.
 
+## Refreshing the data
+
+```bash
+npm run fetch-data   # prints a summary to compare with the archive's Exoplanet Counts page
+npm test
+```
+
+Then commit `src/common/model/data/pscomppars.json`. If the archive renames a column, the script
+fails loudly; `Quantity.archiveTitle` holds the interactive table's column titles used in the
+archive-syntax panel.
+
+## Accessibility
+
+- Custom keyboard paths: the table body (arrows, Page Up/Down, Home/End move the selection),
+  scatter plots (left/right step through planets in x order) and bar charts (left/right step
+  through bars); each speaks the planet or bar it lands on.
+- Explore and Plot Builder screen summaries are live (match count, selection, plotted
+  quantities); the match count is also announced when the filters change.
+- Each discovery method has its own marker shape (`MarkerShape`), so colour is never the only cue.
+
 ## Testing
 
 - `tests/catalog.test.ts` recomputes the activity's answers from the raw JSON (method counts, Sun-like
@@ -79,14 +102,3 @@ Nothing evolves in time; every model's `step` is empty.
 - `tests/memory-leak.test.ts` checks disposable view nodes and rebuilt planet-card, legend, and
   filter-summary subtrees against a long-lived shared database.
 - `npm run test:fuzz` runs the Playwright pointer and keyboard fuzz.
-
-## Refreshing the data
-
-```bash
-npm run fetch-data   # prints a summary to compare with the archive's Exoplanet Counts page
-npm test
-```
-
-Then commit `src/common/model/data/pscomppars.json`. If the archive renames a column, the script
-fails loudly; `Quantity.archiveTitle` holds the interactive table's column titles used in the
-archive-syntax panel.
