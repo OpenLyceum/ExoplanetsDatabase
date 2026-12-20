@@ -81,7 +81,8 @@ Standard fleet pattern:
 
 ## Compliance carve-outs
 
-None. This sim follows the template, the compliance audit and the skill probes without approved deviations.
+- `biome.json`: excludes `src/common/model/data/`, the NASA Exoplanet Archive snapshot written by `npm run fetch-data`.
+- `fetch-data`: takes a new archive snapshot (`scripts/archive/fetch-archive.ts`; needs network). The archive API cannot be called from GitHub Pages, so the data is bundled.
 
 ## Commands
 
