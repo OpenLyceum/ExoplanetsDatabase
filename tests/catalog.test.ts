@@ -3,6 +3,7 @@
  * keep passing after the snapshot is refreshed. The handout questions they mirror are noted.
  */
 
+import { enableAssert } from "scenerystack/assert";
 import { describe, expect, it } from "vitest";
 import { DiscoveryMethod } from "../src/common/model/DiscoveryMethod.js";
 import snapshotJson from "../src/common/model/data/pscomppars.json";
@@ -15,6 +16,8 @@ import { keplerCheck } from "../src/common/model/physics.js";
 import { Quantity } from "../src/common/model/Quantity.js";
 import { sortPlanets } from "../src/common/model/sortPlanets.js";
 import { TableColumn } from "../src/common/model/TableColumn.js";
+import { describeFilters } from "../src/common/view/FilterSummaryNode.js";
+import { ExploreModel } from "../src/explore/model/ExploreModel.js";
 
 const raw = snapshotJson as unknown as {
   planetCount: number;
@@ -27,6 +30,10 @@ const rawMethod = (i: number): string =>
 const rawCount = (predicate: (i: number) => boolean): number =>
   raw.columns.pl_name.filter((_, i) => predicate(i)).length;
 const between = (x: number, lo: number, hi: number): boolean => x >= lo && x <= hi;
+
+/** The archive lines the filter panel displays: "column: text", then the note, if any. */
+const archiveLines = (filter: PlanetFilter): string[] =>
+  describeFilters(filter).map(({ column, text, note }) => `${column}: ${text}${note === null ? "" : ` | ${note}`}`);
 
 describe("ExoplanetCatalog", () => {
   it("decodes every planet of the snapshot", () => {
@@ -91,7 +98,7 @@ describe("PlanetFilter", () => {
     const filter = new PlanetFilter();
     filter.applyPreset(FilterPreset.SUN_LIKE_STARS);
     expect(filter.matches(CATALOG).length).toBe(rawCount((i) => between(rawNumber("st_mass", i), 0.95, 1.05)));
-    expect(filter.archiveFilters).toEqual([{ column: "Stellar Mass [Solar mass]", text: "between 0.95 and 1.05" }]);
+    expect(archiveLines(filter)).toEqual(["Stellar Mass [Solar mass]: between 0.95 and 1.05"]);
   });
 
   it("counts recent transit discoveries (Q11)", () => {
@@ -103,10 +110,7 @@ describe("PlanetFilter", () => {
     expect(filter.matches(CATALOG).length).toBe(
       rawCount((i) => rawNumber("disc_year", i) >= 2024 && rawMethod(i) === "Transit"),
     );
-    expect(filter.archiveFilters).toEqual([
-      { column: "Discovery Method", text: "'Transit'" },
-      { column: "Discovery Year", text: ">=2024" },
-    ]);
+    expect(archiveLines(filter)).toEqual(["Discovery Method: 'Transit'", "Discovery Year: >=2024"]);
   });
 
   it("lists Earth-like orbits around Sun-like stars (Q21)", () => {
@@ -127,7 +131,8 @@ describe("PlanetFilter", () => {
     expect(n).toBe(
       rawCount((i) => ["pl_orbsmax", "pl_orbper", "st_mass"].every((c) => Number.isFinite(rawNumber(c, i)))),
     );
-    expect(filter.archiveFilters.map((line) => line.text)).toEqual(["not null", "not null", "not null"]);
+    expect(archiveLines(filter).every((line) => line.endsWith(": not null"))).toBe(true);
+    expect(archiveLines(filter).length).toBe(3);
   });
 
   it("keeps measured masses only, excluding calculated values and limits (Q24)", () => {
@@ -135,9 +140,8 @@ describe("PlanetFilter", () => {
     filter.measuredMassOnlyProperty.value = true;
     const matches = filter.matches(CATALOG);
     expect(matches.every((i) => !CATALOG.isCalculated(i, Quantity.MASS))).toBe(true);
-    expect(filter.archiveFilters).toEqual([
-      { column: MASS_REFERENCE_COLUMN, text: "!=calculated" },
-      { column: "pl_bmasselim (TAP)", text: "=0" },
+    expect(archiveLines(filter)).toEqual([
+      `${MASS_REFERENCE_COLUMN}: !=calculated | Also keeps upper and lower limits, which the sim leaves out.`,
     ]);
     expect(matches.every((i) => !CATALOG.isLimit(i, Quantity.MASS))).toBe(true);
   });
@@ -156,6 +160,75 @@ describe("PlanetFilter", () => {
     criterion.minProperty.value = 50;
     expect(criterion.accepts(40)).toBe(true);
     expect(criterion.accepts(60)).toBe(false);
+  });
+
+  it("says when no single archive entry matches the method checkboxes", () => {
+    const filter = new PlanetFilter();
+    const show = (...methods: DiscoveryMethod[]): string[] => {
+      for (const method of DiscoveryMethod.enumeration.values) {
+        filter.methodVisibleProperty(method).value = methods.includes(method);
+      }
+      return archiveLines(filter);
+    };
+    const { RADIAL_VELOCITY, MICROLENSING, IMAGING, OTHER } = DiscoveryMethod;
+    // Transit unchecked, the rest (with Other) checked.
+    expect(show(RADIAL_VELOCITY, MICROLENSING, IMAGING, OTHER)).toEqual([
+      "Discovery Method: 'Radial Velocity', 'Microlensing', 'Imaging' | Filter one method at a time; Other can't be typed.",
+    ]);
+    expect(show(RADIAL_VELOCITY, IMAGING)).toEqual([
+      "Discovery Method: 'Radial Velocity', 'Imaging' | Filter one method at a time.",
+    ]);
+    expect(show(OTHER)).toEqual(["Discovery Method:  | Other can't be typed as one filter."]);
+    expect(show()).toEqual(["Discovery Method:  | No method is selected, so there is nothing to type."]);
+    expect(show(...DiscoveryMethod.enumeration.values)).toEqual([]);
+  });
+
+  it("keeps the range typed when both bounds move past the old ones, with assertions on", () => {
+    enableAssert();
+    const filter = new PlanetFilter();
+    const year = filter.criterion(Quantity.DISCOVERY_YEAR);
+    // The keypad sets one bound at a time.
+    year.minProperty.value = 2010;
+    year.maxProperty.value = 2015;
+    year.minProperty.value = 2020;
+    expect([year.minProperty.value, year.maxProperty.value, year.isReversed]).toEqual([2020, 2015, true]);
+    expect(year.archiveSyntax).toBe("between 2015 and 2020");
+    year.maxProperty.value = 2025;
+    expect([year.lower, year.upper, year.isReversed]).toEqual([2020, 2025, false]);
+    expect(filter.matches(CATALOG).length).toBe(rawCount((i) => between(rawNumber("disc_year", i), 2020, 2025)));
+    // Moving down past the old range, maximum first.
+    year.maxProperty.value = 2005;
+    year.minProperty.value = 2000;
+    expect(year.archiveSyntax).toBe("between 2000 and 2005");
+  });
+
+  it("shows a typed bound with every digit in the summary and the archive text", () => {
+    const filter = new PlanetFilter();
+    filter.criterion(Quantity.MASS).minProperty.value = 1234.5;
+    expect(describeFilters(filter)[0]?.readable).toBe("Planet mass: at least 1234.5 M⊕");
+    expect(archiveLines(filter)).toEqual(["Planet Mass or Mass*sin(i) [Earth Mass]: >=1234.5"]);
+    filter.criterion(Quantity.MASS).minProperty.value = 1234567.5;
+    expect(archiveLines(filter)).toEqual(["Planet Mass or Mass*sin(i) [Earth Mass]: >=1234567.5"]);
+  });
+
+  it("notifies once per preset, range or reset", () => {
+    const filter = new PlanetFilter();
+    let changes = 0;
+    filter.changedEmitter.addListener(() => changes++);
+    const changesDuring = (action: () => void): number => {
+      changes = 0;
+      action();
+      return changes;
+    };
+    expect(changesDuring(() => filter.applyPreset(FilterPreset.EARTH_LIKE_ORBITS))).toBe(1);
+    expect(changesDuring(() => filter.applyPreset(FilterPreset.SUN_LIKE_STARS))).toBe(1);
+    expect(changesDuring(() => filter.criterion(Quantity.STAR_MASS).setRange(1, 2))).toBe(1);
+    filter.methodVisibleProperty(DiscoveryMethod.OTHER).value = false;
+    filter.measuredMassOnlyProperty.value = true;
+    expect(changesDuring(() => filter.reset())).toBe(1);
+    expect(changesDuring(() => filter.reset())).toBe(0);
+    filter.criterion(Quantity.MASS).setRange(1, 2);
+    expect(changesDuring(() => filter.criterion(Quantity.MASS).reset())).toBe(1);
   });
 
   it("notifies on every change and resets to no filter", () => {
@@ -223,6 +296,38 @@ describe("ExoplanetDatabase", () => {
     expect(database.sortAscendingProperty.value).toBe(false);
     database.reset();
     expect(database.sortedPlanetsProperty.value.length).toBe(CATALOG.size);
+  });
+});
+
+describe("ExploreModel scrolling", () => {
+  it("returns to the top of a new order when no listed planet is selected", () => {
+    const database = new ExoplanetDatabase();
+    const model = new ExploreModel(database);
+    model.scrollBy(3000);
+    database.sortBy(TableColumn.RADIUS);
+    expect(model.firstRowProperty.value).toBe(0);
+    model.scrollBy(3000);
+    database.sortBy(TableColumn.RADIUS);
+    expect(model.firstRowProperty.value).toBe(0);
+    // A selected planet that the filters exclude has no row to keep in view.
+    database.selectedPlanetProperty.value = CATALOG.indexOf("51 Peg b");
+    database.filter.applyPreset(FilterPreset.RECENT);
+    expect(database.selectionListedProperty.value).toBe(false);
+    model.scrollBy(500);
+    database.sortBy(TableColumn.MASS);
+    expect(model.firstRowProperty.value).toBe(0);
+  });
+
+  it("scrolls back to the selected planet for Show in Table", () => {
+    const database = new ExoplanetDatabase();
+    const model = new ExploreModel(database);
+    const selected = database.sortedPlanetsProperty.value[5000] as number;
+    database.selectedPlanetProperty.value = selected;
+    expect(database.selectionListedProperty.value).toBe(true);
+    model.scrollBy(1984);
+    expect(model.visiblePlanetIndicesProperty.value).not.toContain(selected);
+    model.scrollToSelection();
+    expect(model.visiblePlanetIndicesProperty.value).toContain(selected);
   });
 });
 

@@ -75,18 +75,28 @@ export function densityFromMassAndRadius(massEarth: number, radiusEarth: number)
   return (EARTH_DENSITY_G_CM3 * massEarth) / radiusEarth ** 3;
 }
 
-/** Density or a one-sided constraint; null when the inputs cannot give a density bound. */
+/**
+ * Density or a one-sided constraint; null when the inputs cannot give a density bound.
+ * `radiusFromMass` and `massFromRadius` say the archive calculated one input from the other. Such an
+ * estimate moves with its input, so a bound on the input gives no bound on the density: between
+ * about 2 and 130 M⊕ the archive's radii grow so fast that the density falls as the mass rises.
+ */
 export function densityConstraint(
   massEarth: number,
   radiusEarth: number,
   massLimit: -1 | 0 | 1,
   radiusLimit: -1 | 0 | 1,
   minimumMass: boolean,
+  radiusFromMass: boolean,
+  massFromRadius: boolean,
 ): { value: number; limit: -1 | 0 | 1 } | null {
   if (!(massEarth > 0 && radiusEarth > 0 && Number.isFinite(massEarth) && Number.isFinite(radiusEarth))) {
     return null;
   }
   if (minimumMass && massLimit === 1) {
+    return null;
+  }
+  if ((radiusFromMass || massFromRadius) && (minimumMass || massLimit !== 0 || radiusLimit !== 0)) {
     return null;
   }
   const numeratorLimit = minimumMass ? -1 : massLimit;

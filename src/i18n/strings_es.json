@@ -15,6 +15,7 @@
     "measuredMassesOnly": "Solo masas medidas",
     "showSolarSystem": "Planetas del sistema solar",
     "labelWithUnitPattern": "{{label}} ({{unit}})",
+    "labelValuePattern": "{{label}}: {{value}}",
     "methods": {
       "transit": "Tránsito",
       "radialVelocity": "Velocidad radial",
@@ -140,12 +141,20 @@
     "filterDialogTitlePattern": "Filtro: {{quantity}}",
     "atLeast": "Al menos",
     "atMost": "Como máximo",
+    "reversedBoundsPattern": "Los límites están invertidos: el filtro va de {{min}} a {{max}}.",
     "anyValue": "cualquiera",
     "clearBound": "Borrar",
     "requireValue": "Ocultar planetas sin valor",
     "clearFilter": "Borrar este filtro",
     "archiveEquivalentPattern": "Archivo: escriba {{text}} en la casilla {{column}}",
     "archiveEquivalentNone": "Archivo: deje vacía la casilla {{column}}",
+    "archiveNotes": {
+      "oneAtATime": "Filtre un método a la vez.",
+      "oneAtATimeWithoutOther": "Filtre un método a la vez; «Otros» no se puede escribir.",
+      "otherOnly": "«Otros» no se puede escribir en un solo filtro.",
+      "noMethods": "No hay ningún método elegido: no hay nada que escribir.",
+      "limitsKept": "También conserva los límites superiores e inferiores, que la simulación excluye."
+    },
     "card": {
       "empty": "Elija un planeta en la tabla para ver sus detalles.",
       "orbitsPattern": "orbita {{host}}",
@@ -250,6 +259,7 @@
     "filtersTitle": "Filtros (compartidos con Explorar)",
     "filterAxisPattern": "Filtrar {{quantity}}…",
     "showInTable": "Ver en la tabla",
+    "plottedCountPattern": "{{plotted}} representados de {{count}} que pasan",
     "selectedPattern": "Elegido: {{name}}",
     "noSelection": "Haga clic en un punto para elegir un planeta.",
     "chart": "Gráfico",
@@ -295,7 +305,16 @@
       },
       "currentDetailsPattern": "{{count}} planetas pasan los filtros. {{selection}}",
       "selectedPattern": "Planeta elegido: {{name}}.",
-      "noSelection": "No hay ningún planeta elegido."
+      "noSelection": "No hay ningún planeta elegido.",
+      "earthComparisonPattern": "{{value}} (Tierra: {{reference}})",
+      "sunComparisonPattern": "{{value}} (Sol: {{reference}})",
+      "noValue": "no indicado",
+      "sortByAscendingPattern": "Ordenar por {{column}} (orden ascendente)",
+      "sortByDescendingPattern": "Ordenar por {{column}} (orden descendente)",
+      "sortedAscendingPattern": "Ordenado por {{column}}, ascendente",
+      "sortedDescendingPattern": "Ordenado por {{column}}, descendente",
+      "scrollRangePattern": "Filas {{first}} a {{last}} de {{count}}",
+      "scrollEmpty": "Ninguna fila"
     },
     "gallery": {
       "screenSummary": {
@@ -311,7 +330,7 @@
         "controlArea": "El área de control elige la magnitud de cada eje, las escalas logarítmicas o lineales y los colores, y contiene los filtros por método (compartidos con la tabla de Explorar), un botón de filtro por eje, Ver en la tabla y Restablecer todo.",
         "interactionHint": "Elija dos magnitudes para comparar y recorra los planetas con las flechas."
       },
-      "currentDetailsPattern": "{{y}} frente a {{x}} para {{count}} planetas. {{selection}}"
+      "currentDetailsPattern": "{{y}} frente a {{x}}. De los {{count}} planetas que pasan los filtros, {{plotted}} tienen un valor utilizable en ambos ejes y están representados. {{selection}}"
     }
   },
   "preferences": {

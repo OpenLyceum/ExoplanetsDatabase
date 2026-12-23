@@ -12,6 +12,7 @@ import { COUNTS_SCREEN_VIEW_SETTINGS } from "../../ExoplanetsDatabaseConstants.j
 
 import { DerivedProperty, Multilink, PatternStringProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { Bounds2, Range, toFixed } from "scenerystack/dot";
+import { localeProperty } from "scenerystack/joist";
 import { Shape } from "scenerystack/kite";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
 import { StringUtils } from "scenerystack/phetcommon";
@@ -23,7 +24,7 @@ import { FLAT_RESET_ALL_BUTTON_OPTIONS } from "../../common/ExoplanetsDatabaseBu
 import { ExoplanetsDatabasePanel } from "../../common/ExoplanetsDatabasePanel.js";
 import { DiscoveryMethod } from "../../common/model/DiscoveryMethod.js";
 import { DataCreditNode } from "../../common/view/DataCreditNode.js";
-import { methodColor, methodMarker, methodName } from "../../common/view/dataStyles.js";
+import { labelValueText, methodColor, methodMarker, methodName } from "../../common/view/dataStyles.js";
 import { formatCount, formatPercent } from "../../common/view/format.js";
 import { PlotFrameNode } from "../../common/view/PlotFrameNode.js";
 import ExoplanetsDatabaseColors from "../../ExoplanetsDatabaseColors.js";
@@ -159,20 +160,23 @@ export class CountsScreenView extends ScreenView {
         model.sinceYearProperty,
         strings.methodTotalPatternStringProperty,
         strings.methodRowPatternStringProperty,
+        localeProperty,
       ],
       (presentation, sinceYear, totalPattern, rowPattern) => {
-        rows.forEach(({ bar, value }, k) => {
+        rows.forEach(({ method, bar, value, row }, k) => {
           const n = presentation.counts[k] ?? 0;
           bar.rectWidth = Math.max(n > 0 ? 1 : 0, (BAR_MAX_WIDTH * n) / presentation.max);
           value.string = StringUtils.fillIn(rowPattern, {
             count: formatCount(n),
             percent: formatPercent(presentation.total > 0 ? n / presentation.total : Number.NaN),
           });
+          row.accessibleParagraph = labelValueText(methodName(method).value, value.string);
         });
         totalText.string = StringUtils.fillIn(totalPattern, {
           count: formatCount(presentation.total),
           year: String(sinceYear),
         });
+        totalText.accessibleParagraph = totalText.string;
       },
     );
     const methodsPanel = new ExoplanetsDatabasePanel(
@@ -322,7 +326,7 @@ export class CountsScreenView extends ScreenView {
     for (const node of [...tiles, candidateNote, methodsPanel, growthPanel, credit, resetAllButton]) {
       this.addChild(node);
     }
-    this.addChild(new Node({ pdomOrder: [...tiles, methodsPanel, yearSpinner, growthPanel, resetAllButton] }));
+    this.addChild(new Node({ pdomOrder: [...tiles, yearSpinner, methodsPanel, growthPanel, resetAllButton] }));
   }
 
   public reset(): void {

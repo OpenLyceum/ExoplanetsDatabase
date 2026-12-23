@@ -27,7 +27,14 @@ import {
 } from "../../common/model/physics.js";
 import { Quantity } from "../../common/model/Quantity.js";
 import { EARTH } from "../../common/model/SolarSystem.js";
-import { facilityName, methodName, quantityName, quantityUnit } from "../../common/view/dataStyles.js";
+import {
+  facilityName,
+  labelValueText,
+  methodName,
+  plainText,
+  planetValueWithUnit,
+  quantityName,
+} from "../../common/view/dataStyles.js";
 import { formatInteger, formatPercent, formatValue } from "../../common/view/format.js";
 import ExoplanetsDatabaseColors from "../../ExoplanetsDatabaseColors.js";
 import { FONTS } from "../../ExoplanetsDatabaseConstants.js";
@@ -103,6 +110,8 @@ function derivedLines(catalog: ExoplanetCatalog, index: number): string[] {
     catalog.limit(index, Quantity.MASS),
     catalog.limit(index, Quantity.RADIUS),
     catalog.isMinimumMass(index),
+    catalog.isCalculated(index, Quantity.RADIUS),
+    catalog.isCalculated(index, Quantity.MASS),
   );
   if (density) {
     const estimated = catalog.isCalculated(index, Quantity.MASS) || catalog.isCalculated(index, Quantity.RADIUS);
@@ -149,6 +158,7 @@ export class PlanetCardNode extends ExoplanetsDatabasePanel {
     const strings = StringManager.getInstance();
     const card = strings.getExploreStrings().card;
     const common = strings.getCommonStrings();
+    const a11y = strings.getExploreA11yStrings();
 
     const secondary = { font: FONTS.SMALL, fill: ExoplanetsDatabaseColors.secondaryTextColorProperty };
     const heading = (text: string): Text =>
@@ -156,9 +166,15 @@ export class PlanetCardNode extends ExoplanetsDatabasePanel {
         font: FONTS.HEADING,
         fill: ExoplanetsDatabaseColors.accentColorProperty,
         maxWidth: CONTENT_WIDTH,
+        accessibleParagraph: text,
       });
     const paragraph = (text: string, options = secondary): RichText =>
-      new RichText(text, { ...options, lineWrap: CONTENT_WIDTH, maxWidth: CONTENT_WIDTH });
+      new RichText(text, {
+        ...options,
+        lineWrap: CONTENT_WIDTH,
+        maxWidth: CONTENT_WIDTH,
+        accessibleParagraph: plainText(text.replace(/<br>/g, ". ").replace(/\.\. /g, ". ")),
+      });
 
     const rebuild = (): void => {
       // disposeSubtree: GridBox / RichText trees link to localized string and color Properties.
@@ -177,11 +193,14 @@ export class PlanetCardNode extends ExoplanetsDatabasePanel {
       }
       const catalog = database.catalog;
       const value = (q: Quantity): number => catalog.value(index, q);
-      const format = (q: Quantity, v = value(q)): string =>
-        q.isInteger ? formatInteger(v) : formatValue(v, q.significantFigures);
 
       // A label | value unit | Earth or Sun reference grid for some quantities.
-      const grid = (quantities: Quantity[], referenceOf: (q: Quantity) => string, referenceName: string): GridBox => {
+      const grid = (
+        quantities: Quantity[],
+        referenceOf: (q: Quantity) => string,
+        referenceName: string,
+        comparisonPattern: string,
+      ): GridBox => {
         const header: Node[] = [
           new Text("", secondary),
           new Text("", secondary),
@@ -192,22 +211,25 @@ export class PlanetCardNode extends ExoplanetsDatabasePanel {
           }),
         ];
         const rows: Node[][] = quantities.map((q) => {
-          const v = value(q);
           const estimated = catalog.isCalculated(index, q);
-          const unit = quantityUnit(q).value;
-          const text = Number.isNaN(v)
-            ? common.noValueStringProperty.value
-            : `${catalog.valuePrefix(index, q)}${format(q)}${unit === "" ? "" : ` ${unit}`}`;
+          const text = planetValueWithUnit(catalog, index, q);
+          const reference = referenceOf(q);
+          const spoken = text === null ? a11y.noValueStringProperty.value : plainText(text);
           return [
             new Text(quantityName(q).value, { ...secondary, maxWidth: LABEL_WIDTH }),
-            new RichText(text, {
+            new RichText(text ?? common.noValueStringProperty.value, {
+              // The whole row: "Planet mass: ≥14.5 M⊕ (Earth: 1)".
+              accessibleParagraph: labelValueText(
+                quantityName(q).value,
+                reference === "" ? spoken : StringUtils.fillIn(comparisonPattern, { value: spoken, reference }),
+              ),
               font: FONTS.LABEL,
               fill: estimated
                 ? ExoplanetsDatabaseColors.estimatedTextColorProperty
                 : ExoplanetsDatabaseColors.textColorProperty,
               maxWidth: VALUE_WIDTH,
             }),
-            new Text(referenceOf(q), { ...secondary, maxWidth: REFERENCE_WIDTH }),
+            new Text(reference, { ...secondary, maxWidth: REFERENCE_WIDTH }),
           ];
         });
         return new GridBox({
@@ -223,6 +245,9 @@ export class PlanetCardNode extends ExoplanetsDatabasePanel {
       };
       const sunReference = (q: Quantity): string => (q === Quantity.PLANET_COUNT ? "8" : earthReference(q));
 
+      const earthPattern = a11y.earthComparisonPatternStringProperty.value;
+      const sunPattern = a11y.sunComparisonPatternStringProperty.value;
+
       const method = catalog.methods[index] as DiscoveryMethod;
       const facilityGroup = catalog.facilityGroups[index] as FacilityGroup;
       const facility =
@@ -234,6 +259,7 @@ export class PlanetCardNode extends ExoplanetsDatabasePanel {
           font: FONTS.TITLE,
           fill: ExoplanetsDatabaseColors.textColorProperty,
           maxWidth: CONTENT_WIDTH,
+          accessibleParagraph: catalog.names[index] ?? "",
         }),
         paragraph(
           [
@@ -246,11 +272,11 @@ export class PlanetCardNode extends ExoplanetsDatabasePanel {
           ].join("<br>"),
         ),
         heading(card.planetHeadingStringProperty.value),
-        grid(PLANET_ROWS, earthReference, card.earthReferenceStringProperty.value),
+        grid(PLANET_ROWS, earthReference, card.earthReferenceStringProperty.value, earthPattern),
         heading(card.orbitHeadingStringProperty.value),
-        grid(ORBIT_ROWS, earthReference, card.earthReferenceStringProperty.value),
+        grid(ORBIT_ROWS, earthReference, card.earthReferenceStringProperty.value, earthPattern),
         heading(card.starHeadingStringProperty.value),
-        grid(STAR_ROWS, sunReference, card.sunReferenceStringProperty.value),
+        grid(STAR_ROWS, sunReference, card.sunReferenceStringProperty.value, sunPattern),
       ];
       const distance = value(Quantity.DISTANCE);
       if (Number.isFinite(distance)) {

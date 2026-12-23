@@ -338,6 +338,7 @@ export class PlotGalleryScreenView extends ScreenView {
       updateSolarSystem();
       captionTitle.stringProperty = presetText(preset).titleStringProperty;
       captionText.stringProperty = presetText(preset).captionStringProperty;
+      captionText.accessibleParagraph = presetText(preset).captionStringProperty;
     });
     model.showSolarSystemProperty.lazyLink(updateSolarSystem);
     common.solarSystem.earthStringProperty.lazyLink(updateSolarSystem);

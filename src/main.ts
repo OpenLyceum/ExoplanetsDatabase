@@ -39,6 +39,11 @@ onReadyToLaunch(() => {
 
   // The Plot Builder's "Show in Table" switches to the Explore screen; `sim` is assigned below.
   let sim: Sim | null = null;
+  const showInTable = (): void => {
+    const exploreScreen = screens[1] as ExploreScreen;
+    exploreScreen.model.scrollToSelection();
+    sim?.selectedScreenProperty.set(exploreScreen);
+  };
 
   const simPreferences = new ExoplanetsDatabasePreferencesModel(Tandem.ROOT.createTandem("preferences"));
   const screens = [
@@ -58,7 +63,7 @@ onReadyToLaunch(() => {
       tandem: Tandem.ROOT.createTandem("galleryScreen"),
       backgroundColorProperty: ExoplanetsDatabaseColors.backgroundColorProperty,
     }),
-    new PlotBuilderScreen(database, () => sim?.selectedScreenProperty.set(screens[1] as ExploreScreen), {
+    new PlotBuilderScreen(database, showInTable, {
       preferences: simPreferences,
       name: stringManager.getScreenNames().builderStringProperty,
       tandem: Tandem.ROOT.createTandem("builderScreen"),

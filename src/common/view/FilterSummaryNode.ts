@@ -12,35 +12,47 @@ import { Multilink, type TReadOnlyProperty } from "scenerystack/axon";
 import { localeProperty } from "scenerystack/joist";
 import { StringUtils } from "scenerystack/phetcommon";
 import { GridBox, type Node, RichText, Text, VBox } from "scenerystack/scenery";
-import { DiscoveryMethod } from "../../common/model/DiscoveryMethod.js";
-import type { PlanetFilter } from "../../common/model/PlanetFilter.js";
-import { MASS_REFERENCE_COLUMN } from "../../common/model/PlanetFilter.js";
-import type { RangeCriterion } from "../../common/model/RangeCriterion.js";
+import type { ArchiveFilter, PlanetFilter } from "../../common/model/PlanetFilter.js";
+import { formatBound, type RangeCriterion } from "../../common/model/RangeCriterion.js";
 import ExoplanetsDatabaseColors from "../../ExoplanetsDatabaseColors.js";
 import { FONTS } from "../../ExoplanetsDatabaseConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import type { ExoplanetsDatabasePreferencesModel } from "../../preferences/ExoplanetsDatabasePreferencesModel.js";
 import { ExoplanetsDatabasePanel } from "../ExoplanetsDatabasePanel.js";
-import { methodName, plainText, quantityName, quantityUnit } from "./dataStyles.js";
-import { formatInteger, formatValue } from "./format.js";
+import { boldText, methodName, plainText, quantityName, quantityUnit } from "./dataStyles.js";
 
 /** Most filter lines shown; the rest are summarised as "…". */
 const MAX_LINES: number = FILTER_SUMMARY_NODE_SETTINGS.MAX_LINES;
 
-type SummaryLine = { readonly readable: string; readonly column: string; readonly text: string };
+type SummaryLine = {
+  /** The filter in plain words. */
+  readonly readable: string;
+  /** Column title in the archive's table. */
+  readonly column: string;
+  /** What to type there; empty when nothing would match. */
+  readonly text: string;
+  /** A remark when typing that gives a different result from the sim's, or null. */
+  readonly note: string | null;
+};
+
+/** The archive's side of a line. */
+const archiveSide = ({ column, text, note }: ArchiveFilter): Pick<SummaryLine, "column" | "text" | "note"> => ({
+  column,
+  text,
+  note:
+    note === null ? null : StringManager.getInstance().getExploreStrings().archiveNotes[`${note}StringProperty`].value,
+});
 
 /** One plain-words line for a range criterion. */
 function describeCriterion(criterion: RangeCriterion): SummaryLine {
   const summary = StringManager.getInstance().getExploreStrings().summary;
   const q = criterion.quantity;
-  const format = (v: number): string =>
-    q.isInteger ? formatInteger(v) : formatValue(v, FILTER_SUMMARY_NODE_SETTINGS.FORMAT_DIGITS);
-  const min = criterion.minProperty.value;
-  const max = criterion.maxProperty.value;
+  const min = criterion.lower;
+  const max = criterion.upper;
   const values = {
     label: quantityName(q).value,
-    min: min === null ? "" : format(Math.min(min, max ?? min)),
-    max: max === null ? "" : format(Math.max(max, min ?? max)),
+    min: min === null ? "" : formatBound(min),
+    max: max === null ? "" : formatBound(max),
     unit: plainText(quantityUnit(q).value),
   };
   let pattern: TReadOnlyProperty<string> = summary.requireValuePatternStringProperty;
@@ -55,38 +67,69 @@ function describeCriterion(criterion: RangeCriterion): SummaryLine {
     readable: StringUtils.fillIn(pattern.value, values).trim(),
     column: q.archiveTitle,
     text: criterion.archiveSyntax ?? "",
+    note: null,
   };
 }
 
-/** Plain-words description and archive text for every filter in force. */
-function describeFilters(filter: PlanetFilter): SummaryLine[] {
+/**
+ * Plain-words description and archive text for every filter in force: the lines the panel shows.
+ * @internal Exported for unit tests; not part of the application API.
+ */
+export function describeFilters(filter: PlanetFilter): SummaryLine[] {
   const summary = StringManager.getInstance().getExploreStrings().summary;
   const lines: SummaryLine[] = [];
-  const shown = DiscoveryMethod.enumeration.values.filter((m) => filter.methodVisibleProperty(m).value);
-  if (shown.length < DiscoveryMethod.enumeration.values.length) {
-    const methodLine = filter.archiveFilters.find((line) => line.column === "Discovery Method");
+  const methodFilter = filter.methodArchiveFilter;
+  if (methodFilter) {
+    const shown = filter.visibleMethods;
     lines.push({
       readable: StringUtils.fillIn(summary.methodsPatternStringProperty.value, {
         methods: shown.length === 0 ? "—" : shown.map((m) => methodName(m).value).join(", "),
       }),
-      column: "Discovery Method",
-      text: methodLine?.text ?? "—",
+      ...archiveSide(methodFilter),
     });
   }
   lines.push(...filter.activeCriteria.map(describeCriterion));
-  if (filter.measuredMassOnlyProperty.value) {
+  const massFilter = filter.massArchiveFilter;
+  if (massFilter) {
     lines.push({
       readable: summary.measuredMassStringProperty.value,
-      column: MASS_REFERENCE_COLUMN,
-      text: "!=calculated",
+      ...archiveSide(massFilter),
     });
   }
   return lines;
 }
 
+/** What to type in the archive for one filter, with the remark (if any) underneath. */
+function createArchiveCell(line: SummaryLine, maxWidth: number): Node {
+  const cell = new VBox({
+    align: "left",
+    children: [
+      new RichText(`${line.column}: ${line.text === "" ? "—" : boldText(line.text)}`, {
+        font: FONTS.CODE,
+        fill: ExoplanetsDatabaseColors.codeTextColorProperty,
+        maxWidth,
+      }),
+    ],
+  });
+  if (line.note !== null) {
+    cell.addChild(
+      new Text(line.note, {
+        font: FONTS.SMALL,
+        fill: ExoplanetsDatabaseColors.activeFilterColorProperty,
+        maxWidth,
+      }),
+    );
+  }
+  return cell;
+}
+
 export class FilterSummaryNode extends ExoplanetsDatabasePanel {
   public constructor(filter: PlanetFilter, preferences: ExoplanetsDatabasePreferencesModel, width: number) {
-    const content = new VBox({ align: "left", spacing: FILTER_SUMMARY_NODE_SETTINGS.CONTENT_SPACING });
+    const content = new VBox({
+      align: "left",
+      spacing: FILTER_SUMMARY_NODE_SETTINGS.CONTENT_SPACING,
+      maxHeight: FILTER_SUMMARY_NODE_SETTINGS.CONTENT_MAX_HEIGHT,
+    });
     super(content, {
       minWidth: width,
       maxWidth: width,
@@ -149,13 +192,7 @@ export class FilterSummaryNode extends ExoplanetsDatabasePanel {
             }),
           ];
           if (archiveColumn) {
-            row.push(
-              new RichText(`${line.column}: <b>${line.text}</b>`, {
-                font: FONTS.CODE,
-                fill: ExoplanetsDatabaseColors.codeTextColorProperty,
-                maxWidth: archiveWidth,
-              }),
-            );
+            row.push(createArchiveCell(line, archiveWidth));
           }
           rows.push(row);
         }

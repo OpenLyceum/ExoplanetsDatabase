@@ -18,16 +18,26 @@ import { EARTH, SOLAR_SYSTEM } from "../src/common/model/SolarSystem.js";
 
 describe("physics", () => {
   it("propagates one-sided density bounds and rejects ambiguous combinations", () => {
-    const bound = densityConstraint(4, 0.54, 1, 0, false);
+    const bound = densityConstraint(4, 0.54, 1, 0, false, false, false);
     // ρ = 5.514 g/cm³ × (M/M⊕) / (R/R⊕)³, using the same Earth reference as the density curves.
     expect(bound?.value).toBeCloseTo(140.0701, 4);
     expect(bound?.limit).toBe(1);
-    expect(densityConstraint(1, 1, 0, 1, false)?.limit).toBe(-1);
-    expect(densityConstraint(1, 1, -1, 1, false)?.limit).toBe(-1);
-    expect(densityConstraint(1, 1, 1, -1, false)?.limit).toBe(1);
-    expect(densityConstraint(1, 1, 1, 1, false)).toBeNull();
-    expect(densityConstraint(1, 1, 1, 0, true)).toBeNull();
-    expect(densityConstraint(1, 1, 0, 0, true)?.limit).toBe(-1);
+    expect(densityConstraint(1, 1, 0, 1, false, false, false)?.limit).toBe(-1);
+    expect(densityConstraint(1, 1, -1, 1, false, false, false)?.limit).toBe(-1);
+    expect(densityConstraint(1, 1, 1, -1, false, false, false)?.limit).toBe(1);
+    expect(densityConstraint(1, 1, 1, 1, false, false, false)).toBeNull();
+    expect(densityConstraint(1, 1, 1, 0, true, false, false)).toBeNull();
+    expect(densityConstraint(1, 1, 0, 0, true, false, false)?.limit).toBe(-1);
+  });
+
+  it("gives no density bound when one input was calculated from the other", () => {
+    // HD 49674 b: M sin i with a radius the archive calculated from that same mass.
+    expect(densityConstraint(33, 6.28, 0, 0, true, true, false)).toBeNull();
+    expect(densityConstraint(33, 6.28, 1, 0, false, true, false)).toBeNull();
+    expect(densityConstraint(33, 6.28, 0, 1, false, false, true)).toBeNull();
+    // With no bound involved, it is still an estimate.
+    expect(densityConstraint(33, 6.28, 0, 0, false, true, false)?.limit).toBeCloseTo(0);
+    expect(densityConstraint(33, 6.28, 0, 0, false, false, true)?.limit).toBeCloseTo(0);
   });
 
   it("Kepler's third law holds for every Solar System planet", () => {

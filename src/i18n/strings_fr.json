@@ -15,6 +15,7 @@
     "measuredMassesOnly": "Masses mesurées seulement",
     "showSolarSystem": "Planètes du Système solaire",
     "labelWithUnitPattern": "{{label}} ({{unit}})",
+    "labelValuePattern": "{{label}} : {{value}}",
     "methods": {
       "transit": "Transit",
       "radialVelocity": "Vitesse radiale",
@@ -140,12 +141,20 @@
     "filterDialogTitlePattern": "Filtre : {{quantity}}",
     "atLeast": "Au moins",
     "atMost": "Au plus",
+    "reversedBoundsPattern": "Les limites sont inversées : le filtre va de {{min}} à {{max}}.",
     "anyValue": "toute valeur",
     "clearBound": "Effacer",
     "requireValue": "Masquer les planètes sans valeur",
     "clearFilter": "Effacer ce filtre",
     "archiveEquivalentPattern": "Archive : taper {{text}} dans la case {{column}}",
     "archiveEquivalentNone": "Archive : laisser la case {{column}} vide",
+    "archiveNotes": {
+      "oneAtATime": "Filtrer une méthode à la fois.",
+      "oneAtATimeWithoutOther": "Filtrer une méthode à la fois ; « Autres » ne peut pas être tapé.",
+      "otherOnly": "« Autres » ne peut pas être tapé en un seul filtre.",
+      "noMethods": "Aucune méthode n'est choisie : il n'y a rien à taper.",
+      "limitsKept": "Garde aussi les limites supérieures et inférieures, que la simulation exclut."
+    },
     "card": {
       "empty": "Choisissez une planète dans le tableau pour voir ses détails.",
       "orbitsPattern": "tourne autour de {{host}}",
@@ -250,6 +259,7 @@
     "filtersTitle": "Filtres (partagés avec Explorer)",
     "filterAxisPattern": "Filtrer {{quantity}}…",
     "showInTable": "Voir dans le tableau",
+    "plottedCountPattern": "{{plotted}} affichées sur {{count}} retenues",
     "selectedPattern": "Choisie : {{name}}",
     "noSelection": "Cliquez sur un point pour choisir une planète.",
     "chart": "Graphique",
@@ -295,7 +305,16 @@
       },
       "currentDetailsPattern": "{{count}} planètes passent les filtres. {{selection}}",
       "selectedPattern": "Planète choisie : {{name}}.",
-      "noSelection": "Aucune planète n'est choisie."
+      "noSelection": "Aucune planète n'est choisie.",
+      "earthComparisonPattern": "{{value}} (Terre : {{reference}})",
+      "sunComparisonPattern": "{{value}} (Soleil : {{reference}})",
+      "noValue": "non indiqué",
+      "sortByAscendingPattern": "Trier par {{column}} (tri croissant)",
+      "sortByDescendingPattern": "Trier par {{column}} (tri décroissant)",
+      "sortedAscendingPattern": "Trié par {{column}}, ordre croissant",
+      "sortedDescendingPattern": "Trié par {{column}}, ordre décroissant",
+      "scrollRangePattern": "Lignes {{first}} à {{last}} sur {{count}}",
+      "scrollEmpty": "Aucune ligne"
     },
     "gallery": {
       "screenSummary": {
@@ -311,7 +330,7 @@
         "controlArea": "La zone de contrôle choisit la grandeur de chaque axe, les échelles logarithmiques ou linéaires et les couleurs, et contient les filtres par méthode (partagés avec le tableau d'Explorer), un bouton de filtre par axe, Voir dans le tableau et Tout réinitialiser.",
         "interactionHint": "Choisissez deux grandeurs à comparer, puis parcourez les planètes avec les flèches."
       },
-      "currentDetailsPattern": "{{y}} en fonction de {{x}} pour {{count}} planètes. {{selection}}"
+      "currentDetailsPattern": "{{y}} en fonction de {{x}}. Sur les {{count}} planètes qui passent les filtres, {{plotted}} ont une valeur utilisable sur les deux axes et sont affichées. {{selection}}"
     }
   },
   "preferences": {

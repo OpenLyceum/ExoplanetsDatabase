@@ -24,14 +24,13 @@ import { Dialog, KeypadDialog } from "scenerystack/sim";
 import { Checkbox, RectangularPushButton } from "scenerystack/sun";
 import { CATALOG } from "../../common/model/ExoplanetCatalog.js";
 import type { Quantity } from "../../common/model/Quantity.js";
-import type { RangeCriterion } from "../../common/model/RangeCriterion.js";
+import { formatBound, type RangeCriterion } from "../../common/model/RangeCriterion.js";
 import ExoplanetsDatabaseColors from "../../ExoplanetsDatabaseColors.js";
 import { FONTS } from "../../ExoplanetsDatabaseConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import type { ExoplanetsDatabasePreferencesModel } from "../../preferences/ExoplanetsDatabasePreferencesModel.js";
 import { FLAT_PANEL_PUSH_BUTTON_OPTIONS, LIGHT_SURFACE_TEXT_FILL } from "../ExoplanetsDatabaseButtonOptions.js";
-import { plainText, quantityLabelWithUnit } from "./dataStyles.js";
-import { formatInteger, formatValue } from "./format.js";
+import { boldText, labelValueText, plainText, quantityLabelWithUnit } from "./dataStyles.js";
 
 /** Width of a value field, px. */
 const FIELD_WIDTH: number = FILTER_DIALOG_SETTINGS.FIELD_WIDTH;
@@ -59,23 +58,29 @@ const boundRange = (quantity: Quantity): Range => {
   return new Range(0, 10 ** Math.ceil(Math.log10(max)));
 };
 
-const formatBound = (quantity: Quantity, value: number): string =>
-  quantity.isInteger ? formatInteger(value) : formatValue(value, quantity.significantFigures);
-
 /**
  * A light field showing a bound ("any" when unset); pressing it opens the keypad.
  * @internal Exported for disposal leak tests (`tests/memory-leak.test.ts`); not part of the application API.
  */
 export class BoundField extends RectangularPushButton {
-  private readonly multilink: { dispose: () => void };
+  private readonly disposeBoundField: () => void;
 
   public constructor(
     boundProperty: Property<number | null>,
     quantity: Quantity,
-    accessibleName: TReadOnlyProperty<string>,
+    labelProperty: TReadOnlyProperty<string>,
   ) {
     const strings = StringManager.getInstance();
-    const text = new Text("", {
+    const valueStringProperty = new DerivedProperty(
+      [boundProperty, strings.getExploreStrings().anyValueStringProperty],
+      (value, any) => (value === null ? any : formatBound(value)),
+    );
+    // "At least: 2020", so the value is read with the button.
+    const accessibleNameProperty = new DerivedProperty(
+      [labelProperty, valueStringProperty, strings.getCommonStrings().labelValuePatternStringProperty],
+      (label, value) => labelValueText(label, value),
+    );
+    const text = new Text(valueStringProperty, {
       font: FONTS.LABEL,
       fill: LIGHT_SURFACE_TEXT_FILL,
       maxWidth: FIELD_WIDTH - FILTER_DIALOG_SETTINGS.TEXT_MAX_WIDTH_OFFSET,
@@ -86,7 +91,7 @@ export class BoundField extends RectangularPushButton {
       minWidth: FIELD_WIDTH,
       xMargin: FILTER_DIALOG_SETTINGS.X_MARGIN,
       yMargin: FILTER_DIALOG_SETTINGS.Y_MARGIN,
-      accessibleName,
+      accessibleName: accessibleNameProperty,
       listener: () => {
         getKeypadDialog().beginEdit(
           (value: number) => {
@@ -98,17 +103,16 @@ export class BoundField extends RectangularPushButton {
         );
       },
     });
-    this.multilink = Multilink.multilink(
-      [boundProperty, strings.getExploreStrings().anyValueStringProperty],
-      (value, any) => {
-        text.string = value === null ? any : formatBound(quantity, value);
-      },
-    );
+    this.disposeBoundField = () => {
+      text.dispose();
+      accessibleNameProperty.dispose();
+      valueStringProperty.dispose();
+    };
   }
 
   public override dispose(): void {
-    this.multilink.dispose();
     super.dispose();
+    this.disposeBoundField();
   }
 }
 
@@ -177,28 +181,47 @@ class FilterDialog extends Dialog {
 
     // What to type in the archive's box for this column.
     // archiveSyntax reads the bounds and the require-value flag, so all three are dependencies.
-    const archiveTextProperty = new DerivedProperty(
-      [
-        criterion.minProperty,
-        criterion.maxProperty,
-        criterion.requireValueProperty,
-        strings.archiveEquivalentPatternStringProperty,
-        strings.archiveEquivalentNoneStringProperty,
-      ],
-      (_min, _max, _require, pattern, none) => {
-        const syntax = criterion.archiveSyntax;
-        return StringUtils.fillIn(syntax === null ? none : pattern, {
-          text: `<b>${syntax ?? ""}</b>`,
-          column: `“${quantity.archiveTitle}”`,
-        });
-      },
-    );
-    const archiveText = new RichText(archiveTextProperty, {
+    const createArchiveTextProperty = (format: (syntax: string) => string): TReadOnlyProperty<string> =>
+      new DerivedProperty(
+        [
+          criterion.minProperty,
+          criterion.maxProperty,
+          criterion.requireValueProperty,
+          strings.archiveEquivalentPatternStringProperty,
+          strings.archiveEquivalentNoneStringProperty,
+        ],
+        (_min, _max, _require, pattern, none) => {
+          const syntax = criterion.archiveSyntax;
+          return StringUtils.fillIn(syntax === null ? none : pattern, {
+            text: format(syntax ?? ""),
+            column: `“${quantity.archiveTitle}”`,
+          });
+        },
+      );
+    const archiveText = new RichText(createArchiveTextProperty(boldText), {
+      accessibleParagraph: createArchiveTextProperty((syntax) => syntax),
       font: FONTS.SMALL,
       fill: LIGHT_SURFACE_TEXT_FILL,
       maxWidth: FILTER_DIALOG_SETTINGS.ARCHIVE_TEXT_MAX_WIDTH,
       lineWrap: FILTER_DIALOG_SETTINGS.ARCHIVE_TEXT_LINE_WRAP,
       visibleProperty: preferences.showArchiveSyntaxProperty,
+    });
+
+    // Bounds stay as typed, so say which range applies when they are the wrong way round.
+    const reversedProperty = new DerivedProperty(
+      [criterion.minProperty, criterion.maxProperty, strings.reversedBoundsPatternStringProperty],
+      (_min, _max, pattern) =>
+        criterion.lower !== null && criterion.upper !== null
+          ? StringUtils.fillIn(pattern, { min: formatBound(criterion.lower), max: formatBound(criterion.upper) })
+          : "",
+    );
+    const reversedText = new RichText(reversedProperty, {
+      font: FONTS.SMALL,
+      fill: LIGHT_SURFACE_TEXT_FILL,
+      maxWidth: FILTER_DIALOG_SETTINGS.ARCHIVE_TEXT_MAX_WIDTH,
+      lineWrap: FILTER_DIALOG_SETTINGS.ARCHIVE_TEXT_LINE_WRAP,
+      accessibleParagraph: reversedProperty,
+      visibleProperty: new DerivedProperty([criterion.minProperty, criterion.maxProperty], () => criterion.isReversed),
     });
 
     // Requiring a value is implied by a bound, so the checkbox is only meaningful without one.
@@ -223,6 +246,7 @@ class FilterDialog extends Dialog {
       children: [
         boundRow(strings.atLeastStringProperty, criterion.minProperty),
         boundRow(strings.atMostStringProperty, criterion.maxProperty),
+        reversedText,
         requireValueCheckbox,
         archiveText,
         clearButton,

@@ -59,6 +59,8 @@ export const PLOT_BUILDER_SCREEN_VIEW_SETTINGS = {
   COLOR_BY_SECTION_SPACING: 6, // px
   TOP_GAP: 6, // px
   MATCH_COUNT_MAX_WIDTH_OFFSET: 20, // px
+  PLOTTED_COUNT_MAX_WIDTH_OFFSET: 24, // px
+  COUNTS_SPACING: 3, // px
   FILTER_BUTTON_MIN_WIDTH_OFFSET: 24, // px
   CLEAR_BUTTON_MIN_WIDTH_OFFSET: 24, // px
   SELECTED_TEXT_MAX_WIDTH_OFFSET: 24, // px
@@ -188,10 +190,10 @@ export const FILTER_DIALOG_SETTINGS = {
 
 /** Settings for common/view/FilterSummaryNode.ts. Layout lengths are in px; counts and ratios are dimensionless. */
 export const FILTER_SUMMARY_NODE_SETTINGS = {
-  FORMAT_DIGITS: 4, // digits
-
   /** Most filter lines shown; the rest are summarised as "…". */
   MAX_LINES: 5,
+  /** Room between the Explore table and the data credit; a longer list is scaled down to fit. */
+  CONTENT_MAX_HEIGHT: 106,
   CONTENT_SPACING: 4,
   X_MARGIN: 10,
   Y_MARGIN: 6,

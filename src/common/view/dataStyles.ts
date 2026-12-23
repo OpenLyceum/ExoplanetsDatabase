@@ -6,12 +6,15 @@
  */
 
 import { DerivedProperty, PatternStringProperty, type TReadOnlyProperty } from "scenerystack/axon";
+import { StringUtils } from "scenerystack/phetcommon";
 import type { ProfileColorProperty } from "scenerystack/scenery";
 import { DiscoveryMethod } from "../../common/model/DiscoveryMethod.js";
+import type { ExoplanetCatalog } from "../../common/model/ExoplanetCatalog.js";
 import { FacilityGroup } from "../../common/model/FacilityGroup.js";
 import type { Quantity } from "../../common/model/Quantity.js";
 import ExoplanetsDatabaseColors from "../../ExoplanetsDatabaseColors.js";
 import { StringManager } from "../../i18n/StringManager.js";
+import { formatInteger, formatValue } from "./format.js";
 import { MarkerShape } from "./MarkerShape.js";
 
 type StringGroup = Readonly<Record<string, TReadOnlyProperty<string>>>;
@@ -107,5 +110,32 @@ export const quantityLabelWithUnit = (quantity: Quantity): TReadOnlyProperty<str
   return label;
 };
 
+/** Plain text (which may hold "<", as in "<=10") in bold rich text. */
+export const boldText = (text: string): string => `<b>${text.replace(/</g, "&lt;")}</b>`;
+
 /** Removes rich-text markup: "M<sub>⊕</sub>" becomes "M⊕". */
 export const plainText = (richText: string): string => richText.replace(/<[^>]+>/g, "");
+
+/** "Orbital period: 365 days" in the current language's punctuation. */
+export const labelValueText = (label: string, value: string): string =>
+  StringUtils.fillIn(StringManager.getInstance().getCommonStrings().labelValuePatternStringProperty.value, {
+    label,
+    value,
+  });
+
+/** A planet's listed value with its ≈, ≤ or ≥ mark and no unit, or null when the archive has none. */
+export const planetValueText = (catalog: ExoplanetCatalog, index: number, quantity: Quantity): string | null => {
+  const value = catalog.value(index, quantity);
+  if (Number.isNaN(value)) {
+    return null;
+  }
+  const formatted = quantity.isInteger ? formatInteger(value) : formatValue(value, quantity.significantFigures);
+  return `${catalog.valuePrefix(index, quantity)}${formatted}`;
+};
+
+/** The same value with its unit as rich text (may hold <sub>). */
+export const planetValueWithUnit = (catalog: ExoplanetCatalog, index: number, quantity: Quantity): string | null => {
+  const value = planetValueText(catalog, index, quantity);
+  const unit = quantityUnit(quantity).value;
+  return value === null || unit === "" ? value : `${value} ${unit}`;
+};

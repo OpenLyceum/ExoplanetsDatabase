@@ -15,6 +15,7 @@
     "measuredMassesOnly": "Measured masses only",
     "showSolarSystem": "Solar System planets",
     "labelWithUnitPattern": "{{label}} ({{unit}})",
+    "labelValuePattern": "{{label}}: {{value}}",
     "methods": {
       "transit": "Transit",
       "radialVelocity": "Radial velocity",
@@ -140,12 +141,20 @@
     "filterDialogTitlePattern": "Filter: {{quantity}}",
     "atLeast": "At least",
     "atMost": "At most",
+    "reversedBoundsPattern": "The bounds are reversed, so the filter uses {{min}} to {{max}}.",
     "anyValue": "any",
     "clearBound": "Clear",
     "requireValue": "Hide planets with no value",
     "clearFilter": "Clear This Filter",
     "archiveEquivalentPattern": "Archive: type {{text}} in the {{column}} box",
     "archiveEquivalentNone": "Archive: leave the {{column}} box empty",
+    "archiveNotes": {
+      "oneAtATime": "Filter one method at a time.",
+      "oneAtATimeWithoutOther": "Filter one method at a time; Other can't be typed.",
+      "otherOnly": "Other can't be typed as one filter.",
+      "noMethods": "No method is selected, so there is nothing to type.",
+      "limitsKept": "Also keeps upper and lower limits, which the sim leaves out."
+    },
     "card": {
       "empty": "Select a planet in the table to see its details.",
       "orbitsPattern": "orbits {{host}}",
@@ -250,6 +259,7 @@
     "filtersTitle": "Filters (shared with Explore)",
     "filterAxisPattern": "Filter {{quantity}}…",
     "showInTable": "Show in Table",
+    "plottedCountPattern": "{{plotted}} plotted of {{count}} matching",
     "selectedPattern": "Selected: {{name}}",
     "noSelection": "Click a point to select a planet.",
     "chart": "Plot",
@@ -295,7 +305,16 @@
       },
       "currentDetailsPattern": "{{count}} planets match the filters. {{selection}}",
       "selectedPattern": "Selected planet: {{name}}.",
-      "noSelection": "No planet is selected."
+      "noSelection": "No planet is selected.",
+      "earthComparisonPattern": "{{value}} (Earth: {{reference}})",
+      "sunComparisonPattern": "{{value}} (Sun: {{reference}})",
+      "noValue": "not listed",
+      "sortByAscendingPattern": "Sort by {{column}} (sorted ascending)",
+      "sortByDescendingPattern": "Sort by {{column}} (sorted descending)",
+      "sortedAscendingPattern": "Sorted by {{column}}, ascending",
+      "sortedDescendingPattern": "Sorted by {{column}}, descending",
+      "scrollRangePattern": "Rows {{first}} to {{last}} of {{count}}",
+      "scrollEmpty": "No rows"
     },
     "gallery": {
       "screenSummary": {
@@ -311,7 +330,7 @@
         "controlArea": "The control area chooses the quantity on each axis, log or linear scales and the coloring, and holds the discovery-method filters (shared with the Explore table), filter buttons for each axis, Show in Table and Reset All.",
         "interactionHint": "Pick two quantities to compare, then step through the planets with the arrow keys."
       },
-      "currentDetailsPattern": "Plotting {{y}} against {{x}} for {{count}} planets. {{selection}}"
+      "currentDetailsPattern": "Plotting {{y}} against {{x}}. Of the {{count}} planets that match the filters, {{plotted}} have a usable value on both axes and are plotted. {{selection}}"
     }
   },
   "preferences": {

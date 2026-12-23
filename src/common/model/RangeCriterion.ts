@@ -6,32 +6,59 @@
  * under each column header, and it can write itself in that box's syntax.
  */
 
-import { BooleanProperty, Property } from "scenerystack/axon";
+import { BooleanProperty, Emitter, Property } from "scenerystack/axon";
 import type { Quantity } from "./Quantity.js";
 
-/** Archive filter-box text for a number: plain digits, no grouping, no trailing zeros. */
-const archiveNumber = (value: number): string => String(Number(value.toPrecision(6)));
+/**
+ * A bound exactly as typed: plain digits, no grouping, no rounding. The dialog, the filter summary
+ * and the archive text all use it, so they always show the same number.
+ */
+export const formatBound = (value: number): string => String(value);
 
 export class RangeCriterion {
-  private settingRange = false;
+  private batching = false;
+  private changedInBatch = false;
   public readonly quantity: Quantity;
+
+  /** The bounds as typed. They may be reversed (minimum above maximum); see `lower` and `upper`. */
   public readonly minProperty = new Property<number | null>(null);
   public readonly maxProperty = new Property<number | null>(null);
 
   /** Hide planets with no value (the archive's "not null"). Implied whenever a bound is set. */
   public readonly requireValueProperty = new BooleanProperty(false);
 
+  /** Fires after a change; once for setRange() and reset(), which may change several Properties. */
+  public readonly changedEmitter = new Emitter();
+
   public constructor(quantity: Quantity) {
     this.quantity = quantity;
-    const normalize = (): void => {
-      const min = this.minProperty.value;
-      const max = this.maxProperty.value;
-      if (!this.settingRange && min !== null && max !== null && min > max) {
-        this.setRange(max, min);
+    const changed = (): void => {
+      if (this.batching) {
+        this.changedInBatch = true;
+      } else {
+        this.changedEmitter.emit();
       }
     };
-    this.minProperty.lazyLink(normalize);
-    this.maxProperty.lazyLink(normalize);
+    this.minProperty.lazyLink(changed);
+    this.maxProperty.lazyLink(changed);
+    this.requireValueProperty.lazyLink(changed);
+  }
+
+  /** Whether the bounds were typed the wrong way round (minimum above maximum). */
+  public get isReversed(): boolean {
+    const min = this.minProperty.value;
+    const max = this.maxProperty.value;
+    return min !== null && max !== null && min > max;
+  }
+
+  /** Smallest value that passes, or null for no lower bound. */
+  public get lower(): number | null {
+    return this.isReversed ? this.maxProperty.value : this.minProperty.value;
+  }
+
+  /** Largest value that passes, or null for no upper bound. */
+  public get upper(): number | null {
+    return this.isReversed ? this.minProperty.value : this.maxProperty.value;
   }
 
   /** Whether this criterion removes any planet. */
@@ -40,43 +67,51 @@ export class RangeCriterion {
   }
 
   public accepts(value: number): boolean {
-    const min = this.minProperty.value;
-    const max = this.maxProperty.value;
     if (Number.isNaN(value)) {
       return !this.isActive;
     }
-    const lower = min !== null && max !== null ? Math.min(min, max) : min;
-    const upper = min !== null && max !== null ? Math.max(min, max) : max;
+    const { lower, upper } = this;
     return (lower === null || value >= lower) && (upper === null || value <= upper);
   }
 
   /** What to type in the archive's filter box for this column, or null when inactive. */
   public get archiveSyntax(): string | null {
-    const min = this.minProperty.value;
-    const max = this.maxProperty.value;
-    if (min !== null && max !== null) {
-      return `between ${archiveNumber(Math.min(min, max))} and ${archiveNumber(Math.max(min, max))}`;
+    const { lower, upper } = this;
+    if (lower !== null && upper !== null) {
+      return `between ${formatBound(lower)} and ${formatBound(upper)}`;
     }
-    if (min !== null) {
-      return `>=${archiveNumber(min)}`;
+    if (lower !== null) {
+      return `>=${formatBound(lower)}`;
     }
-    if (max !== null) {
-      return `<=${archiveNumber(max)}`;
+    if (upper !== null) {
+      return `<=${formatBound(upper)}`;
     }
     return this.requireValueProperty.value ? "not null" : null;
   }
 
   /** Sets both bounds (null for no bound). */
   public setRange(min: number | null, max: number | null): void {
-    this.settingRange = true;
-    this.minProperty.value = min !== null && max !== null ? Math.min(min, max) : min;
-    this.maxProperty.value = min !== null && max !== null ? Math.max(min, max) : max;
-    this.settingRange = false;
+    this.batch(() => {
+      this.minProperty.value = min;
+      this.maxProperty.value = max;
+    });
   }
 
   public reset(): void {
-    this.minProperty.reset();
-    this.maxProperty.reset();
-    this.requireValueProperty.reset();
+    this.batch(() => {
+      this.minProperty.reset();
+      this.maxProperty.reset();
+      this.requireValueProperty.reset();
+    });
+  }
+
+  private batch(change: () => void): void {
+    this.batching = true;
+    this.changedInBatch = false;
+    change();
+    this.batching = false;
+    if (this.changedInBatch) {
+      this.changedEmitter.emit();
+    }
   }
 }

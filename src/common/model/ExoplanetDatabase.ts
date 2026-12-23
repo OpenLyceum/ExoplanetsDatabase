@@ -36,6 +36,9 @@ export class ExoplanetDatabase {
   /** Catalog index of the selected planet, or null. */
   public readonly selectedPlanetProperty = new Property<number | null>(null);
 
+  /** Whether a planet is selected and passes the filters, so the table lists it. */
+  public readonly selectionListedProperty: TReadOnlyProperty<boolean>;
+
   public constructor(catalog: ExoplanetCatalog = CATALOG) {
     this.catalog = catalog;
     this._matchingPlanetsProperty = new Property(this.filter.matches(catalog));
@@ -43,6 +46,11 @@ export class ExoplanetDatabase {
     this.sortedPlanetsProperty = new DerivedProperty(
       [this.matchingPlanetsProperty, this.sortColumnProperty, this.sortAscendingProperty],
       (matching, column, ascending) => sortPlanets(catalog, matching, column, ascending),
+    );
+
+    this.selectionListedProperty = new DerivedProperty(
+      [this.matchingPlanetsProperty, this.selectedPlanetProperty],
+      (matching, selected) => selected !== null && matching.includes(selected),
     );
 
     this.filter.changedEmitter.addListener(() => {

@@ -86,6 +86,16 @@ export class ExploreModel implements TModel {
 
     // Keep the scroll window inside the list when filters/sort shrink it.
     database.sortedPlanetsProperty.lazyLink(() => this.clampFirstRow());
+
+    // A new order starts at its top, where the extremes are. With a selected planet in the list, the
+    // table keeps that planet in view instead.
+    const showTop = (): void => {
+      if (!database.selectionListedProperty.value) {
+        this.firstRowProperty.value = 0;
+      }
+    };
+    database.sortColumnProperty.lazyLink(showTop);
+    database.sortAscendingProperty.lazyLink(showTop);
   }
 
   /** The columns currently shown, in TableColumn order. */

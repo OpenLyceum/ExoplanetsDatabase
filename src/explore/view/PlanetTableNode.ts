@@ -12,12 +12,20 @@ import type { ExoplanetsDatabasePreferencesModel } from "../../preferences/Exopl
  * this node owns virtualization and Scenery/DOM only.
  *
  * Keyboard: the table body is one focusable element; the up/down arrows, Page Up/Down, Home and
- * End move the selected planet, and the table scrolls to keep it in view.
+ * End move the selected planet, and the table scrolls to keep it in view. Each move speaks the row.
  */
 
-import { Multilink, NumberProperty, PatternStringProperty, type TReadOnlyProperty } from "scenerystack/axon";
+import {
+  DerivedProperty,
+  Multilink,
+  NumberProperty,
+  PatternStringProperty,
+  type TReadOnlyProperty,
+} from "scenerystack/axon";
 import { Dimension2, Range, roundSymmetric } from "scenerystack/dot";
+import { localeProperty } from "scenerystack/joist";
 import { Shape } from "scenerystack/kite";
+import { StringUtils } from "scenerystack/phetcommon";
 import { FireListener, KeyboardListener, Node, Path, Rectangle, RichText, Text } from "scenerystack/scenery";
 import { PhetFont } from "scenerystack/scenery-phet";
 import { RectangularPushButton, VSlider } from "scenerystack/sun";
@@ -25,14 +33,20 @@ import type { DiscoveryMethod } from "../../common/model/DiscoveryMethod.js";
 import type { Quantity } from "../../common/model/Quantity.js";
 import { TableColumn } from "../../common/model/TableColumn.js";
 import {
+  labelValueText,
   methodColor,
   methodMarker,
+  methodName,
   methodShortName,
+  plainText,
+  planetValueText,
+  planetValueWithUnit,
+  quantityName,
   quantityShortName,
   quantityUnit,
 } from "../../common/view/dataStyles.js";
 import { showFilterDialog } from "../../common/view/FilterDialog.js";
-import { formatInteger, formatValue } from "../../common/view/format.js";
+import { formatCount } from "../../common/view/format.js";
 import ExoplanetsDatabaseColors from "../../ExoplanetsDatabaseColors.js";
 import { FONTS } from "../../ExoplanetsDatabaseConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
@@ -110,15 +124,38 @@ class ColumnNodes {
       fill: ExoplanetsDatabaseColors.accentColorProperty,
     });
 
-    const sortLabel = new PatternStringProperty(strings.sortByPatternStringProperty, {
-      column: quantity === null ? label : quantityShortName(quantity),
-    });
-    const sortTarget = new Node({
+    // The header's name says whether, and which way, the table is sorted by it.
+    const a11y = StringManager.getInstance().getExploreA11yStrings();
+    const database = model.database;
+    const columnName = quantity === null ? label : quantityName(quantity);
+    const sortLabelProperty = new DerivedProperty(
+      [
+        database.sortColumnProperty,
+        database.sortAscendingProperty,
+        columnName,
+        strings.sortByPatternStringProperty,
+        a11y.sortByAscendingPatternStringProperty,
+        a11y.sortByDescendingPatternStringProperty,
+      ],
+      (sortColumn, isAscending, name, unsorted, ascending, descending) =>
+        StringUtils.fillIn(sortColumn !== column ? unsorted : isAscending ? ascending : descending, { column: name }),
+    );
+    const sortTarget: Node = new Node({
       children: [this.headerBackground, this.headerLabel, this.unitLabel, this.sortIndicator],
       cursor: "pointer",
       tagName: "button",
-      accessibleName: sortLabel,
-      inputListeners: [new FireListener({ fire: () => model.database.sortBy(column) })],
+      accessibleName: sortLabelProperty,
+      inputListeners: [
+        new FireListener({
+          fire: () => {
+            database.sortBy(column);
+            const pattern = database.sortAscendingProperty.value
+              ? a11y.sortedAscendingPatternStringProperty
+              : a11y.sortedDescendingPatternStringProperty;
+            sortTarget.addAccessibleResponse(StringUtils.fillIn(pattern.value, { column: columnName.value }));
+          },
+        }),
+      ],
     });
 
     if (quantity) {
@@ -234,15 +271,14 @@ class ColumnNodes {
       return;
     }
     const quantity = this.column.quantity as Quantity;
-    const value = catalog.value(index, quantity);
-    if (Number.isNaN(value)) {
+    const value = planetValueText(catalog, index, quantity);
+    if (value === null) {
       text.string = "—";
       text.fill = ExoplanetsDatabaseColors.estimatedTextColorProperty;
       return;
     }
-    const formatted = quantity.isInteger ? formatInteger(value) : formatValue(value, quantity.significantFigures);
     const estimated = catalog.isCalculated(index, quantity);
-    text.string = `${catalog.valuePrefix(index, quantity)}${formatted}`;
+    text.string = value;
     text.fill = estimated
       ? ExoplanetsDatabaseColors.estimatedTextColorProperty
       : ExoplanetsDatabaseColors.textColorProperty;
@@ -333,9 +369,11 @@ export class PlanetTableNode extends Node {
           // With nothing selected yet, any key selects the first row.
           const target = current < 0 ? 0 : current + (steps[key] ?? 0);
           const next = Math.max(0, Math.min(sorted.length - 1, target));
-          database.selectedPlanetProperty.value = sorted[next] ?? null;
-          const name = database.catalog.names[sorted[next] ?? 0] ?? "";
-          this.bodyNode.addAccessibleResponse(name);
+          const index = sorted[next] ?? null;
+          database.selectedPlanetProperty.value = index;
+          if (index !== null) {
+            this.bodyNode.addAccessibleResponse(this.describeRow(index));
+          }
         },
       }),
     );
@@ -374,6 +412,8 @@ export class PlanetTableNode extends Node {
       shiftKeyboardStep: PLANET_TABLE_NODE_SETTINGS.SCROLL_BAR_SHIFT_KEYBOARD_STEP,
       pageKeyboardStep: PLANET_TABLE_NODE_SETTINGS.SCROLL_BAR_PAGE_KEYBOARD_STEP,
       accessibleName: strings.scrollBarStringProperty,
+      pdomCreateAriaValueText: () => this.describeScrollPosition(),
+      pdomDependencies: [database.sortedPlanetsProperty, model.firstRowProperty, localeProperty],
       left: this.tableWidth + PLANET_TABLE_NODE_SETTINGS.SCROLL_BAR_LEFT_GAP,
       top: HEADER_HEIGHT + 12,
     });
@@ -398,9 +438,7 @@ export class PlanetTableNode extends Node {
       this.refresh();
     });
     // Method names are written into cells, so rewrite them when the language changes.
-    Multilink.multilinkAny([StringManager.getInstance().getCommonStrings().methodsShort.transitStringProperty], () =>
-      this.refresh(),
-    );
+    localeProperty.lazyLink(() => this.refresh());
     this.relayout();
   }
 
@@ -447,6 +485,42 @@ export class PlanetTableNode extends Node {
     for (const nodes of this.columnNodes.values()) {
       nodes.setSortState(this.model.sortStateFor(nodes.column));
     }
+  }
+
+  /** The planet's name and the values in the visible columns, as spoken when the selection moves. */
+  private describeRow(index: number): string {
+    const catalog = this.model.database.catalog;
+    const strings = StringManager.getInstance();
+    const parts = this.model.visibleColumns.map((column) => {
+      if (column === TableColumn.NAME) {
+        return catalog.names[index] ?? "";
+      }
+      if (column.quantity === null) {
+        const label = strings.getExploreStrings().methodColumnStringProperty.value;
+        return labelValueText(label, methodName(catalog.methods[index] as DiscoveryMethod).value);
+      }
+      const value = planetValueWithUnit(catalog, index, column.quantity);
+      return labelValueText(
+        quantityName(column.quantity).value,
+        value === null ? strings.getExploreA11yStrings().noValueStringProperty.value : plainText(value),
+      );
+    });
+    return parts.join(", ");
+  }
+
+  /** "Rows 1 to 17 of 6 464", the scroll bar's spoken value. */
+  private describeScrollPosition(): string {
+    const a11y = StringManager.getInstance().getExploreA11yStrings();
+    const count = this.model.database.sortedPlanetsProperty.value.length;
+    if (count === 0) {
+      return a11y.scrollEmptyStringProperty.value;
+    }
+    const first = this.model.firstRowProperty.value;
+    return StringUtils.fillIn(a11y.scrollRangePatternStringProperty.value, {
+      first: formatCount(first + 1),
+      last: formatCount(Math.min(count, first + this.rowCount)),
+      count: formatCount(count),
+    });
   }
 
   /** Writes the visible window of planets into the rows. */

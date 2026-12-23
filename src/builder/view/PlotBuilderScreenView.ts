@@ -11,6 +11,7 @@ import type { ExoplanetsDatabasePreferencesModel } from "../../preferences/Exopl
 
 import { DerivedProperty, Multilink, PatternStringProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { Range } from "scenerystack/dot";
+import { localeProperty } from "scenerystack/joist";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
 import { StringUtils } from "scenerystack/phetcommon";
 import { HBox, Node, RichText, Text, VBox } from "scenerystack/scenery";
@@ -32,6 +33,7 @@ import { DataCreditNode } from "../../common/view/DataCreditNode.js";
 import { quantityLabelWithUnit, quantityName } from "../../common/view/dataStyles.js";
 import { showFilterDialog } from "../../common/view/FilterDialog.js";
 import { FilterSummaryNode } from "../../common/view/FilterSummaryNode.js";
+import { formatCount } from "../../common/view/format.js";
 import { LegendNode } from "../../common/view/LegendNode.js";
 import { MatchCountNode } from "../../common/view/MatchCountNode.js";
 import { MethodCheckboxGroup } from "../../common/view/MethodCheckboxGroup.js";
@@ -209,13 +211,22 @@ export class PlotBuilderScreenView extends ScreenView {
     const matchCount = new MatchCountNode(database, {
       maxWidth: RIGHT_WIDTH - PLOT_BUILDER_SCREEN_VIEW_SETTINGS.MATCH_COUNT_MAX_WIDTH_OFFSET,
     });
+    // The rest of the matching planets lack a value on an axis, or have only a limit there.
+    const plottedCountProperty = new DerivedProperty(
+      [model.plottedCountProperty, database.matchingPlanetsProperty, strings.plottedCountPatternStringProperty],
+      (plotted, matching, pattern) =>
+        StringUtils.fillIn(pattern, { plotted: formatCount(plotted), count: formatCount(matching.length) }),
+    );
+    const plottedCount = new Text(plottedCountProperty, {
+      font: FONTS.SMALL,
+      fill: ExoplanetsDatabaseColors.secondaryTextColorProperty,
+      maxWidth: RIGHT_WIDTH - PLOT_BUILDER_SCREEN_VIEW_SETTINGS.PLOTTED_COUNT_MAX_WIDTH_OFFSET,
+      accessibleParagraph: plottedCountProperty,
+    });
     const methodCheckboxes = new MethodCheckboxGroup(database.filter, RIGHT_WIDTH - 20);
     const filterButton = (quantityProperty: typeof model.xQuantityProperty): RectangularPushButton => {
       const text = new PatternStringProperty(strings.filterAxisPatternStringProperty, {
-        quantity: new DerivedProperty(
-          [quantityProperty, common.labelWithUnitPatternStringProperty],
-          (q) => quantityName(q).value,
-        ),
+        quantity: new DerivedProperty([quantityProperty, localeProperty], (q) => quantityName(q).value),
       });
       return new RectangularPushButton({
         ...FLAT_PANEL_PUSH_BUTTON_OPTIONS,
@@ -252,7 +263,7 @@ export class PlotBuilderScreenView extends ScreenView {
       accessibleName: strings.showInTableStringProperty,
       minWidth: RIGHT_WIDTH - PLOT_BUILDER_SCREEN_VIEW_SETTINGS.SHOW_IN_TABLE_BUTTON_MIN_WIDTH_OFFSET,
       listener: () => model.showInTable(),
-      enabledProperty: new DerivedProperty([database.selectedPlanetProperty], (index) => index !== null),
+      enabledProperty: database.selectionListedProperty,
     });
     const legendBox = new VBox({
       align: "left",
@@ -264,7 +275,11 @@ export class PlotBuilderScreenView extends ScreenView {
         align: "left",
         spacing: PLOT_BUILDER_SCREEN_VIEW_SETTINGS.RIGHT_PANEL_SPACING,
         children: [
-          matchCount,
+          new VBox({
+            align: "left",
+            spacing: PLOT_BUILDER_SCREEN_VIEW_SETTINGS.COUNTS_SPACING,
+            children: [matchCount, plottedCount],
+          }),
           heading(strings.filtersTitleStringProperty),
           methodCheckboxes,
           xFilterButton,
@@ -288,10 +303,8 @@ export class PlotBuilderScreenView extends ScreenView {
 
     // ── Redrawing ─────────────────────────────────────────────────────────────
     const update = (): void => {
-      const xQuantity = model.xQuantityProperty.value;
-      const yQuantity = model.yQuantityProperty.value;
-      const xLog = model.xLogProperty.value && xQuantity.canUseLog;
-      const yLog = model.yLogProperty.value && yQuantity.canUseLog;
+      const { quantity: xQuantity, log: xLog } = model.xAxisProperty.value;
+      const { quantity: yQuantity, log: yLog } = model.yAxisProperty.value;
       const coloring = COLORINGS.get(model.colorByProperty.value) ?? METHOD_COLORING;
       const xAxis: ScatterAxis = {
         quantity: xQuantity,
@@ -333,14 +346,12 @@ export class PlotBuilderScreenView extends ScreenView {
     };
     Multilink.multilink(
       [
-        model.xQuantityProperty,
-        model.yQuantityProperty,
-        model.xLogProperty,
-        model.yLogProperty,
+        model.xAxisProperty,
+        model.yAxisProperty,
         model.colorByProperty,
         model.showSolarSystemProperty,
         database.matchingPlanetsProperty,
-        common.solarSystem.earthStringProperty,
+        localeProperty,
       ],
       update,
     );
@@ -368,6 +379,7 @@ export class PlotBuilderScreenView extends ScreenView {
           colorByGroup,
           solarSystemCheckbox,
           chart,
+          plottedCount,
           methodCheckboxes,
           xFilterButton,
           yFilterButton,

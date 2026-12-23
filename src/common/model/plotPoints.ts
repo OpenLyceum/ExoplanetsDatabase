@@ -85,3 +85,13 @@ export function buildPoints(
     groups: Uint8Array.from(groups),
   };
 }
+
+/** How many of the candidates buildPoints() would plot. */
+export function countPlottable(
+  catalog: ExoplanetCatalog,
+  candidates: ArrayLike<number>,
+  x: AxisRequest,
+  y: AxisRequest,
+): number {
+  return buildPoints(catalog, candidates, x, y, () => 0).indices.length;
+}
