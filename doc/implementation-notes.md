@@ -47,6 +47,10 @@ Nothing evolves in time; every model's `step` is empty.
   `FilterDialog` derives its archive-syntax RichText via `DerivedProperty` over the criterion bounds,
   `requireValueProperty`, and localized pattern strings. Plot and filter labels (`ColorBy`,
   `FilterPreset`, `GalleryPreset`, `SolarSystem`) use typed string keys.
+- **One notification per action.** `RangeCriterion` and `PlanetFilter` batch presets, ranges and resets,
+  so `changedEmitter` fires once and no half-applied filter is counted or announced.
+- **Language changes** redraw through `localeProperty`, never through one string standing in for the
+  language: some strings are the same in two languages.
 - **Virtualised table.** `PlanetTableNode` builds `rowCount` rows once and rewrites their text on
   scroll, sort and filter. Column nodes are cached per `TableColumn` and repositioned when the
   visible columns change, so nothing is created or disposed while browsing. The scroll bar is a
@@ -86,7 +90,9 @@ archive-syntax panel.
 
 - Custom keyboard paths: the table body (arrows, Page Up/Down, Home/End move the selection),
   scatter plots (left/right step through planets in x order) and bar charts (left/right step
-  through bars); each speaks the planet or bar it lands on.
+  through bars); each speaks the planet or bar it lands on. The table speaks the visible columns' values.
+- The planet card, the method counts and the gallery caption are accessible paragraphs. Sort headers
+  and bound buttons carry their state in their names, and the scroll bar reads as a row range.
 - Explore and Plot Builder screen summaries are live (match count, selection, plotted
   quantities); the match count is also announced when the filters change.
 - Each discovery method has its own marker shape (`MarkerShape`), so colour is never the only cue.
@@ -99,6 +105,7 @@ archive-syntax panel.
 - `tests/physics.test.ts`, `tests/ironRadius.test.ts`, `tests/plotPoints.test.ts`, and
   `tests/counts-summary.test.ts` cover formulas, iron-radius interpolation, chart points, and live
   Counts screen-summary descriptions.
+- `tests/screen-views.test.ts` covers language switches and screen-reader content.
 - `tests/memory-leak.test.ts` checks disposable view nodes and rebuilt planet-card, legend, and
   filter-summary subtrees against a long-lived shared database.
 - `npm run test:fuzz` runs the Playwright pointer and keyboard fuzz.

@@ -85,9 +85,13 @@ no value". A bound implies a value is required, as in the archive. Archive synta
 | max only | `<=max` |
 | value required | `not null` |
 | one method | `'Transit'` (quotes for an exact match) |
-| measured masses only | `!=calculated` in *Planet Mass or Mass\*sin(i) Reference*, plus `pl_bmasselim = 0` in TAP |
+| several methods | one at a time; Other has no single value to type |
+| measured masses only | `!=calculated` in *Planet Mass or Mass\*sin(i) Reference*; this also keeps upper and lower limits (`pl_bmasselim = 0` in TAP excludes them) |
 
-The keypad and matching logic normalize reversed bounds to the same ordered interval.
+Where a filter-box entry does not reproduce the sim's result, the panel says so.
+
+Bounds are kept and shown exactly as typed. Reversed bounds select the interval between them, and the
+filter dialog says so.
 
 Quick filters: Sun-like stars (M★ 0.95–1.05), found since 2024, orbit and star known (a, P, M★ not
 null), Earth-like orbits (a 0.72–1.5 au and M★ 0.9–1.1).
@@ -102,7 +106,10 @@ null), Earth-like orbits (a 0.72–1.5 au and M★ 0.9–1.1).
 - **Closest and farthest distance:** a(1 − e), a(1 + e).
 - **Luminosity:** L/L☉ = (R/R☉)² (T/5772 K)⁴.
 - **Density:** ρ = 5.514 g/cm³ × M/R³ (M in M⊕, R in R⊕). With a minimum mass or a bound on
-  either input the card shows a one-sided bound (≥ or ≤), or nothing when no bound follows.
+  either input the card shows a one-sided bound (≥ or ≤), or nothing when no bound follows. No bound
+  follows when the archive calculated the mass or the radius from the other: between about 2 and
+  130 M⊕ its calculated radii grow so fast that the density falls as the mass rises. This leaves
+  out the density of the 876 M sin i planets with a calculated radius.
 - **Composition curves:** rocky radius R = (1.07 − 0.21 CMF) M^(1/3.7) (Zeng, Sasselov & Jacobsen
   2016) for Earth-like rock (CMF = 0.325); the fit is calibrated for CMF 0–0.4 and 1–8 M⊕.
   The rock and iron guides are drawn up to 30 M⊕. Pure iron instead uses log-log

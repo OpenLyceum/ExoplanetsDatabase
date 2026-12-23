@@ -51,7 +51,7 @@ Data and formulas: [`doc/model.md`](doc/model.md). Architecture and decisions:
 | `scripts/archive/fetch-archive.ts` | TAP queries (pscomppars, toi PC, cumulative CANDIDATE), snapshot writer, summary for checking |
 | `src/common/model/ExoplanetCatalog.ts` | Decodes the snapshot into typed columns; `CATALOG` singleton; calculated / minimum-mass flags |
 | `src/common/model/Quantity.ts` | Numeric columns: archive column name and title, log preference, significant figures |
-| `src/common/model/PlanetFilter.ts`, `RangeCriterion.ts` | Filters and their archive syntax (`between`, `>=`, `<=`, `not null`, `!=calculated`) |
+| `src/common/model/PlanetFilter.ts`, `RangeCriterion.ts` | Filters and their archive syntax (`between`, `>=`, `<=`, `not null`, `!=calculated`), with a note where the archive's result differs |
 | `src/common/model/FilterPreset.ts` | Quick filters matching the activity |
 | `src/common/model/sortPlanets.ts` | Natural name order; empty values last in both directions |
 | `src/common/model/ExoplanetDatabase.ts` | Shared filter/sort/selection state |
@@ -76,7 +76,8 @@ Standard fleet pattern:
 - Custom keyboard interactions: the table body (arrows, Page Up/Down, Home/End move the selection),
   scatter plots (left/right step through planets from left to right), bar charts (left/right step
   through bars). Each speaks the planet or bar it lands on.
-- The match count is announced when the filters change.
+- The match count is announced once when the filters change; sorting announces the new order.
+- The planet card, method counts and gallery caption are accessible paragraphs.
 - Colour is never the only cue: each discovery method has its own marker shape.
 
 ## Compliance carve-outs
